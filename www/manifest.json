@@ -1,7 +1,7 @@
 {
   "id": "tagandgo-cafe-membership-v2",
-  "name": "TAG&GO · 동네 카페 멤버십",
-  "short_name": "TAG&GO",
+  "name": "Tag&Go · 동네 카페 멤버십",
+  "short_name": "Tag&Go",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
