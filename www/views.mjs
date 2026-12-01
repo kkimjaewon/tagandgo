@@ -35,6 +35,7 @@ const deadline = expiry => "D-" + Math.max(0, Math.ceil((expiry - Date.now()) / 
 export const button = (label, action, kind = "", attrs = "") => `<button type="button" class="button ${kind}" data-action="${action}" ${attrs}>${label}</button>`;
 const navButton = (label, destination, kind = "") => button(label, "navigate", kind, 'data-page="' + destination + '"');
 const portrait = shop => `<span class="shop-icon ${shop.tone}" aria-hidden="true">${html(shop.initials)}</span>`;
+const brandPill = label => `<div class="brand-pill"><img src="./icon-192.png" alt=""><span>${html(label)}</span></div>`;
 const heading = (title, detail = "") => `<header class="page-head"><h1>${html(title)}</h1>${detail ? '<p>' + html(detail) + '</p>' : ""}</header>`;
 const empty = (message, action = "") => `<div class="empty card">${icon("mark")}<p>${message}</p>${action}</div>`;
 const couponTitle = coupon => coupon.title ?? shopById(coupon.shop)?.reward ?? "보유 쿠폰";
@@ -53,12 +54,12 @@ function retentionPanel(state) {
   const report = state.overview.retention;
   if (!report) return "";
   const active = report.trial.status === "active";
-  return `<section class="section retention-panel" aria-label="재방문 관리"><div class="retention-heading"><div><p class="eyebrow">Tag&amp;Go FOR CAFE</p><h2>오늘의 고객 관리</h2><p class="small muted">첫 만남이 다음 방문으로 이어지도록.</p></div>${button(active ? "파일럿 이용 안내" : "프로 파일럿 안내", "dialog", "secondary", 'data-dialog="retention-trial"')}</div>
+  return `<section class="section retention-panel" aria-label="재방문 관리"><div class="retention-heading"><div><div class="retention-brand"><img src="./icon-192.png" alt="" class="retention-logo"><p class="eyebrow">Tag&amp;Go Pro · FOR CAFE</p><span class="pill ${active ? "green" : "warn"}">${active ? "유료 파일럿 이용 중" : "유료 파일럿 필요"}</span></div><h2>오늘의 고객 관리</h2><p class="small muted">첫 만남이 다음 방문으로 이어지도록.</p></div>${button(active ? "유료 파일럿 관리" : "유료 파일럿 시작", "dialog", active ? "secondary" : "", 'data-dialog="retention-trial"')}</div>
     ${!state.server ? '<p class="small muted">체험용 시연 고객이 포함돼요. 실제 매장 서버에는 만들지 않습니다.</p>' : ''}<div class="retention-summary"><span>기록된 이용 고객 <b>${report.customers}명</b></span><span>다른 날 다시 이용 <b>${report.returned}명</b></span><span>앱 내 혜택 수신 동의 <b>${report.consented}명</b></span></div>
-    <div class="retention-actions">${report.segments.map(segment => `<article class="retention-action"><div><span class="eyebrow">${segment.id === "second" ? "SECOND VISIT" : "WELCOME BACK"}</span><h3>${segment.id === "second" ? "두 번째 방문을 기다려요" : "단골의 안부를 물어보세요"}</h3><p class="small muted">${segment.id === "second" ? "이용일 1일 · 마지막 이용 후 7일 이상" : "이용일 2일 이상 · 마지막 이용 후 21일 이상"}</p></div><div class="retention-action-foot"><p><strong>${segment.count}</strong>명 <small>혜택 안내 가능 ${segment.eligible}명</small></p>${button("재방문 혜택 만들기", "retention-campaign", "secondary", 'data-value="' + segment.id + '"' + (!active || !segment.eligible ? " disabled" : ""))}</div>${!segment.eligible ? '<p class="small muted">조건에 맞고 수신에 동의한 고객이 생기면 시작할 수 있어요.</p>' : ""}</article>`).join("")}</div>
-    ${active ? `<p class="small muted pilot-note">무료 파일럿 · ${dateLabel.format(report.trial.endsAt)}까지 · 자동 결제 없음</p>` : '<p class="small muted pilot-note">프로 파일럿에서 대상별 혜택 등록을 30일간 무료로 시험하세요. 결제와 외부 메시지 발송은 연결되지 않았어요.</p>'}
+    <div class="retention-actions">${report.segments.map(segment => `<article class="retention-action"><div><span class="eyebrow">${segment.id === "second" ? "SECOND VISIT" : "WELCOME BACK"}</span><h3>${segment.id === "second" ? "두 번째 방문을 기다려요" : "단골의 안부를 물어보세요"}</h3><p class="small muted">${segment.id === "second" ? "이용일 1일 · 마지막 이용 후 7일 이상" : "이용일 2일 이상 · 마지막 이용 후 21일 이상"}</p></div><div class="retention-action-foot"><p><strong>${segment.count}</strong>명 <small>혜택 안내 가능 ${segment.eligible}명</small></p>${button("재방문 혜택 만들기", "retention-campaign", active ? "" : "secondary", 'data-value="' + segment.id + '"' + (!active ? " disabled" : ""))}</div><p class="small muted">${!active ? "유료 파일럿을 시작하면 재방문 혜택을 만들 수 있어요." : segment.eligible ? "지금 바로 " + segment.eligible + "명에게 앱 내 재방문 혜택을 보낼 수 있어요." : "현재 조건에 맞는 고객은 0명이에요. 혜택을 먼저 설정해 둘 수 있어요."}</p></article>`).join("")}</div>
+    ${active ? `<p class="small muted pilot-note">Tag&amp;Go Pro 유료 파일럿 이용 중 · ${dateLabel.format(report.trial.endsAt)}까지 · 재방문 혜택 생성 가능</p>` : '<p class="small muted pilot-note">Tag&amp;Go Pro 유료 파일럿을 활성화하면 두 번째 방문·단골 재방문 혜택을 바로 만들 수 있어요.</p>'}
     <details class="retention-details"><summary>집계 기준과 고객 보기</summary><p class="small muted">이 매장의 Tag&amp;Go 적립·혜택 사용·픽업 완료 기록 기준입니다. 한국 시간 같은 날의 기록은 1일로 합쳐요. 실제 첫 방문이나 추가 매출을 증명하지 않아요.</p>
-    ${active && report.rows.length ? '<div class="retention-customers">' + report.rows.slice(0, 30).map(row => '<div class="row"><div><b>' + html(row.name) + '</b><small>확인된 이용 ' + row.days + '일 · 마지막 이용 ' + row.absentDays + '일 전</small></div><span class="small">' + (row.consent ? "앱 내 혜택 수신" : "수신 동의 없음") + '</span></div>').join("") + '</div>' : '<p class="small muted">파일럿 이용 중 이 매장의 이용 기록이 있는 고객만 표시해요.</p>'}</details></section>`;
+    ${active && report.rows.length ? '<div class="retention-customers">' + report.rows.slice(0, 30).map(row => '<div class="row"><div><b>' + html(row.name) + '</b><small>확인된 이용 ' + row.days + '일 · 마지막 이용 ' + row.absentDays + '일 전</small></div><span class="small">' + (row.consent ? "앱 내 혜택 수신" : "수신 동의 없음") + '</span></div>').join("") + '</div>' : '<p class="small muted">유료 파일럿 이용 중 이 매장의 이용 기록이 있는 고객만 표시해요.</p>'}</details></section>`;
 }
 
 function customerInvitations(state) {
@@ -74,7 +75,7 @@ function dailyDealBanner(state) {
   const cafe = shopById(selected.shop);
   const expires = selected.coupon ? state.profile.coupons.find(coupon => coupon.id === selected.coupon)?.expires ?? selected.endsAt : selected.endsAt;
   return `<section class="daily-deals" aria-label="오늘의 카페 혜택">
-    <div class="daily-deals-head"><h1>오늘의 카페 혜택</h1>${button("전체 혜택 " + icon("chevron"), "all-benefits", "text")}</div>
+    <div class="daily-deals-head"><h1 class="deal-brand"><img src="./icon-192.png" alt=""><span>Tag&amp;Go 오늘의 카페 혜택</span></h1>${button("전체 혜택 " + icon("chevron"), "all-benefits", "text")}</div>
     <article class="daily-deal" aria-label="${html(cafe.name)} ${html(selected.itemName)} 혜택">
       <div class="daily-deal-copy"><p class="daily-deal-shop">${html(cafe.name)} · ${html(cafe.area)} · ${campaignTypes[selected.type]}</p>
         <h2>${html(selected.itemName)}<br><strong>${won(selected.discountAmount)} ${selected.type === "sponsor" ? "지원" : "할인"}</strong></h2>
@@ -86,7 +87,7 @@ function dailyDealBanner(state) {
       <div class="hero-image daily-deal-image" aria-hidden="true"></div>
     </article>
     ${deals.length > 1 ? '<div class="daily-deal-tabs" role="group" aria-label="다른 카페 혜택">' + deals.map(campaign => button(html(shopById(campaign.shop).name), "featured-deal", "", 'data-id="' + html(campaign.id) + '" aria-label="' + html(shopById(campaign.shop).name) + ' 혜택 보기" aria-pressed="' + (campaign.id === selected.id) + '"')).join("") + '</div>' : ""}
-    <p class="daily-deal-caption">제휴 카페의 현재 혜택 · 1인 1회 · ${state.server ? "표시된 구매 조건에 따라 매장에서 사용해요." : "체험용 시연 혜택이에요."}</p>
+    <p class="daily-deal-caption">Tag&amp;Go 제휴 카페의 현재 혜택 · 1인 1회 · ${state.server ? "표시된 구매 조건에 따라 매장에서 사용해요." : "체험용 시연 혜택이에요."}</p>
   </section>`;
 }
 
@@ -146,7 +147,7 @@ function campaignForm(state) {
     <label>캠페인 제목<input name="title" maxlength="60" required value="${html(campaign?.title)}" placeholder="예: 오후의 커피 1,000원 할인"></label>
     <label>안내 내용<input name="description" maxlength="200" value="${html(campaign?.description)}" placeholder="사용할 때 알아야 할 내용을 적어주세요"></label>
     ${kind === "sponsor" ? '<label>지원 기관명<input name="sponsor" maxlength="60" required value="' + html(campaign?.sponsor) + '"' + disabled + '></label><p class="small muted">참여 코드는 등록 후 표시돼요. 지급 대상자에게 직접 전달하세요.</p>' : ""}
-    ${kind === "return" ? '<label>재방문 대상<select name="segment"' + (state.campaignDraft ? ' disabled' : '') + '><option value="second"' + ((campaign?.segment ?? state.retentionSegment) === "second" ? ' selected' : '') + '>두 번째 방문 · 이용일 1일, 7일 이상 미방문</option><option value="lapsed"' + ((campaign?.segment ?? state.retentionSegment) === "lapsed" ? ' selected' : '') + '>뜸해진 단골 · 이용일 2일 이상, 21일 이상 미방문</option></select></label><p class="small muted">등록 시 조건에 맞고 이 매장의 앱 내 혜택 수신에 동의한 고객에게만 보여요. 외부 메시지는 발송하지 않으며 유입 수수료는 0원입니다.</p>' : ''}
+    ${kind === "return" ? '<label>재방문 대상<select name="segment"' + (state.campaignDraft ? ' disabled' : '') + '><option value="second"' + ((campaign?.segment ?? state.retentionSegment) === "second" ? ' selected' : '') + '>두 번째 방문 · 이용일 1일, 7일 이상 미방문</option><option value="lapsed"' + ((campaign?.segment ?? state.retentionSegment) === "lapsed" ? ' selected' : '') + '>뜸해진 단골 · 이용일 2일 이상, 21일 이상 미방문</option></select></label><p class="small muted">Tag&amp;Go Pro 유료 파일럿 전용 혜택이에요. 조건에 맞고 이 매장의 앱 내 혜택 수신에 동의한 고객에게 제공되며 유입 수수료는 0원입니다.</p>' : ''}
     <label>대상 메뉴<select name="item" aria-label="대상 메뉴"${disabled}>${shop.menu.map(([name, price], index) => '<option value="' + index + '"' + (index === (campaign?.item ?? 0) ? " selected" : "") + '>' + html(name) + ' · ' + won(price) + '</option>').join("")}</select></label>
     <div class="form-pair"><label>할인·지원 금액<input name="discountAmount" type="number" min="1" required value="${campaign?.discountAmount ?? 1000}"${disabled}></label>
     <label>할인 전 최소 구매금액<input name="minPurchase" type="number" min="1" required value="${campaign?.minPurchase ?? shop.menu[0][1]}"${disabled}></label></div>
@@ -219,7 +220,7 @@ function checkoutPriceLines(quote) {
 function home(state) {
   const { profile } = state;
   const dealBanner = dailyDealBanner(state);
-  if (!profile) return dealBanner + heading("내 스탬프북 만들기", "한 계정으로 동네 카페의 스탬프와 쿠폰을 모아보세요.") +
+  if (!profile) return dealBanner + brandPill("Tag&Go · 동네 카페 NFC 멤버십") + heading("내 스탬프북 만들기", "한 계정으로 동네 카페의 스탬프와 쿠폰을 모아보세요.") +
     `<section class="join"><div class="join-image"></div><form class="card form join-form" data-form="join">
       <h2>닉네임으로 시작</h2><label>닉네임<input name="name" maxlength="24" required placeholder="예: 카페러버" autocomplete="nickname"></label>
       <button class="button" type="submit">시작하기 ${icon("arrow")}</button>
@@ -235,7 +236,7 @@ function home(state) {
   const expiring = available.find(coupon => coupon.expires <= Date.now() + state.reminder * 86400000);
   const recent = activityRows(profile, 3);
   return `${dealBanner ? dealBanner + '<div class="home-member-bar"><p>' + html(profile.name) + '님, 안녕하세요.</p>' + button(icon("scan") + ' 매장에 보여줄 QR', "show-pass") + '</div>' : `<section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy"><p class="location">${icon("map")} ${html(state.server && shops.length === 1 ? shops[0].area : "한양대 · 왕십리")}</p>
+      <div class="hero-copy">${brandPill("Tag&Go 스탬프북")}<p class="location">${icon("map")} ${html(state.server && shops.length === 1 ? shops[0].area : "한양대 · 왕십리")}</p>
         <h1 id="hero-title">내 스탬프북</h1><p class="greeting">${html(profile.name)}님, 안녕하세요.</p>
         <div class="hero-actions">${button(icon("scan") + " 매장에 보여줄 QR", "show-pass")}
         ${navButton("주변 카페 보기 " + icon("arrow"), "cafes", "text")}</div></div>
@@ -398,7 +399,7 @@ function account(state) {
 function pos(state) {
   const { staff, found, server, selectedTag, receipt, posNote, catalog, overview, issued } = state;
   const shop = shopById(staff?.shop);
-  if (!shop) return heading("점주 POS", server ? "카운터의 매장과 POS PIN을 선택하세요." : "매장을 선택하고 적립을 체험하세요.") +
+  if (!shop) return brandPill("Tag&Go FOR CAFE POS") + heading("Tag&Go 점주 POS", server ? "카운터의 매장과 POS PIN을 선택하세요." : "매장을 선택하고 적립을 체험하세요.") +
     `<form class="card form form-narrow" data-form="pos"><label>매장<select name="shop">${shops.map(shop => '<option value="' + shop.id + '">' + html(shop.name) + '</option>').join("")}</select></label>
       ${server ? '<label>POS PIN<input name="pin" type="password" inputmode="numeric" required autocomplete="off"></label>' : ""}
       <button class="button" type="submit">POS 열기</button></form>`;
@@ -425,7 +426,7 @@ function pos(state) {
   }).join("");
   const sales = (overview.sales ?? []).map(sale => `<div class="row"><div><b>${html(sale.name)} · ${sale.qty}개</b><small>${dateTime.format(sale.time)} · ${sale.cancelled ? "취소됨" : sourceLabels[sale.source]}</small></div>
     ${sale.reversible ? button("적립 취소", "confirm-reverse", "secondary", 'data-id="' + html(sale.id) + '"') : ""}</div>`).join("");
-  return heading(shop.name + " POS", "결제 확인 후 적립하거나 픽업 주문을 처리하세요.") + '<div class="controls pos-shortcuts">' + button(icon('scan') + ' 적립·픽업 바로가기', 'counter-focus', 'secondary') + '</div>' + retentionPanel(state) +
+  return brandPill("Tag&Go FOR CAFE POS") + heading(shop.name + " POS", "결제 확인 후 적립하거나 픽업 주문을 처리하세요.") + '<div class="controls pos-shortcuts">' + button(icon('scan') + ' 적립·픽업 바로가기', 'counter-focus', 'secondary') + '</div>' + retentionPanel(state) +
     `<div class="pos-metrics">${[["적립 고객", overview.customers ?? 0, "명"], ["재적립 고객", overview.returning ?? 0, "명"], ["사용 쿠폰", overview.usedCoupons ?? 0, "장"]].map(([label, count, unit]) => `<div class="card"><small>${label}</small><strong>${count}<small>${unit}</small></strong></div>`).join("")}</div>
     <div class="grid two pos-panels">${scanPanel}
     <section class="card panel"><div class="section-title"><h2>픽업 주문</h2>${button("새로고침", "refresh", "text")}</div>
@@ -448,10 +449,11 @@ export function shell(state) {
   const alerts = usableCoupons(profile).filter(coupon => coupon.expires <= Date.now() + reminder * 86400000).length;
   const nav = `<nav class="nav" aria-label="주 메뉴">${tabs.map(([id, symbol, label]) => button(icon(symbol) + "<span>" + label + "</span>", "navigate", "nav-item", 'data-page="' + id + '"' + (active === id ? ' aria-current="page"' : ""))).join("")}</nav>`;
   return `<header class="site-header"><div class="topbar">
-    <button class="brand" type="button" data-action="navigate" data-page="home" aria-label="Tag&amp;Go 홈"><span class="brand-mark">${icon("mark")}</span><span class="brand-name">Tag&amp;Go</span></button>
+    <button class="brand" type="button" data-action="navigate" data-page="home" aria-label="Tag&amp;Go 홈"><span class="brand-mark"><img class="brand-logo" src="./icon-192.png" alt=""></span><span class="brand-copy"><span class="brand-name">Tag&amp;Go</span><span class="brand-tag">${page === "pos" ? "FOR CAFE POS" : "CAFE MEMBERSHIP"}</span></span></button>
     ${nav}<div class="top-actions">${!server ? '<span class="mode">체험 모드</span>' : ""}
       <button type="button" class="icon-button has-alert" data-action="dialog" data-dialog="alerts" aria-label="알림${alerts ? ' ' + alerts + '건' : ''}">${icon("bell")}${alerts ? "<i></i>" : ""}</button></div>
-    </div></header><main id="main">${views[page](state)}</main>`;
+    </div></header><main id="main">${views[page](state)}</main>
+    <footer class="site-footer"><span class="footer-brand"><img class="footer-logo" src="./icon-192.png" alt="">Tag&amp;Go</span><span>동네 카페 NFC 스탬프 · 픽업 멤버십</span></footer>`;
 }
 
 export function dialogContent(state) {
@@ -461,7 +463,7 @@ export function dialogContent(state) {
   switch (dialog.kind) {
     case "retention-trial": {
       const trial = state.overview.retention?.trial;
-      return ["Tag&Go Pro 무료 파일럿", '<p>동의한 고객을 대상으로 두 번째 방문·단골 재방문 혜택을 운영하고 이용 결과를 확인해요.</p><p class="small muted">30일 무료 · 자동 결제 없음 · 앱 안에서만 혜택 제공. 문자·카카오톡·푸시와 정기 결제는 연결되지 않았어요. 종료 후 기본 적립과 이미 발급한 쿠폰은 유지돼요.</p>' + (trial?.status === 'available' ? '<form class="form" data-form="retention-trial"><label class="checkbox-label"><input name="accepted" type="checkbox" required>무료 파일럿 범위와 기간을 확인했습니다</label><button class="button" type="submit">30일 무료 파일럿 시작</button></form>' : '<p class="status">' + (trial?.status === 'active' ? dateTime.format(trial.endsAt) + '까지 이용할 수 있어요.' : '무료 파일럿이 종료됐어요. 자동으로 과금되지 않습니다.') + '</p>')];
+      return ["Tag&Go Pro 유료 파일럿", `<div class="pilot-plan-box"><div class="retention-brand"><img src="./icon-192.png" alt="" class="retention-logo"><strong>Tag&amp;Go Pro</strong><span class="pill green">월 19,900원</span></div><p class="small muted">두 번째 방문·단골 재방문 혜택을 직접 만들고 성과를 확인할 수 있는 점주 전용 플랜이에요.</p><ul class="pilot-benefits"><li>두 번째 방문 / 뜸해진 단골 재방문 혜택 무제한 등록</li><li>재방문 혜택 유입 수수료 0원</li><li>매장 이용 고객·재방문 현황 실시간 조회</li></ul></div><p class="small muted">현재 파일럿 테스트 환경에서는 실제 카드 청구 없이 확인 후 즉시 활성화되며, 종료 후에도 기본 적립과 기존 발급 쿠폰은 유지돼요.</p>` + (trial?.status === 'available' ? '<form class="form" data-form="retention-trial"><label class="checkbox-label"><input name="accepted" type="checkbox" required>Tag&amp;Go Pro 유료 파일럿 이용 조건을 확인했습니다</label><button class="button" type="submit">유료 파일럿 시작하기</button></form>' : '<p class="status green">' + (trial?.status === 'active' ? 'Tag&amp;Go Pro 유료 파일럿을 이용 중이에요. ' + dateTime.format(trial.endsAt) + '까지 재방문 혜택을 만들 수 있어요.' : '유료 파일럿 이용 기간이 종료됐어요.') + '</p>')];
     }
     case "store-consent": return ["카페별 혜택 수신", '<p class="small muted">선택한 카페의 맞춤 혜택을 앱 안에서 표시하는 데 동의합니다. 문자·카카오톡 수신 동의와는 별개이며, 다른 카페에 내 이용 내역을 제공하지 않아요. 받지 않아도 적립·기존 쿠폰을 이용할 수 있어요.</p><div class="consent-list">' + shops.map(cafe => {
       const enabled = state.profile.storeConsents?.[cafe.id]?.enabled === true;
