@@ -305,9 +305,10 @@ export function cafeResults(state) {
   if (state.cafesView === "benefits") return benefits(state);
   const visible = matchingShops(state);
   if (!visible.length) return empty("조건에 맞는 카페가 없어요.");
-  return (state.mapMode && shops.every(shop => ["pando", "dict", "tiamo"].includes(shop.id)) ? `<div class="district-map" aria-label="한양대와 왕십리 체험 매장 배치도">
-    <span class="map-station">왕십리역</span><span class="map-campus">한양대학교</span><span class="map-label">체험 매장 배치도</span>
-    ${visible.map(shop => `<button class="map-pin ${shop.id}" type="button" data-action="shop" data-id="${shop.id}">${icon("map")} ${html(shop.name)}</button>`).join("")}</div>` : "") +
+  return (state.mapMode ? `<div class="cafe-map-wrap">
+    <div id="cafe-map" class="cafe-map" aria-label="주변 제휴 카페 지도"></div>
+    <p class="small muted cafe-map-hint">핀을 누르면 매장 정보와 적립 혜택을 확인하고 바로 이동할 수 있어요.</p>
+  </div>` : "") +
     `<div class="grid three">${visible.map(shop => `<article class="card cafe-card">
       <div class="shop-head">${portrait(shop)}<div><h3>${html(shop.name)}</h3><small>${html(shop.area)} · ${html(shop.hours)}</small></div>
         <button class="icon-button favorite ${state.favorites.includes(shop.id) ? "hearted" : ""}" type="button" data-action="favorite" data-id="${shop.id}" aria-label="${html(shop.name)} 즐겨찾기" aria-pressed="${state.favorites.includes(shop.id)}">${icon("heart")}</button></div>
@@ -317,11 +318,12 @@ export function cafeResults(state) {
 }
 
 function cafes(state) {
+  const hasMappedShop = shops.some(shop => ["pando", "dict", "tiamo"].includes(shop.id) || (shop.lat && shop.lng));
   return heading("주변 카페", "매장별 메뉴와 적립 혜택을 확인하세요.") +
     `<div class="segmented cafe-view-tabs" aria-label="카페 탐색">${button("매장", "cafes-view", state.cafesView === "shops" ? "selected" : "", 'data-value="shops" aria-pressed="' + (state.cafesView === "shops") + '"')}${button("혜택 모아보기", "cafes-view", state.cafesView === "benefits" ? "selected" : "", 'data-value="benefits" aria-pressed="' + (state.cafesView === "benefits") + '"')}</div>
     <label class="search">${icon("search")}<input type="search" id="cafe-query" aria-label="매장 이름 또는 지역 검색" placeholder="${state.cafesView === "benefits" ? "카페·메뉴·혜택 검색" : "매장 이름 또는 지역 검색"}" value="${html(state.query)}"></label>
       ${state.cafesView === "shops" ? `<div class="cafe-controls"><div class="segmented">${[["all", "전체"], ["saved", "즐겨찾기"], ["benefits", "내 쿠폰 매장"]].map(([id, label]) => button(label, "cafe-filter", state.cafeFilter === id ? "selected" : "", 'data-value="' + id + '" aria-pressed="' + (state.cafeFilter === id) + '"')).join("")}</div>
-      ${shops.every(shop => ["pando", "dict", "tiamo"].includes(shop.id)) ? button(icon("map") + (state.mapMode ? " 목록 보기" : " 지도 보기"), "map", "secondary", 'aria-pressed="' + state.mapMode + '"') : ""}</div>
+      ${hasMappedShop ? button(icon("map") + (state.mapMode ? " 지도 숨기기" : " 지도 보기"), "map", "secondary", 'aria-pressed="' + state.mapMode + '"') : ""}</div>
       ` : ""}<div id="cafe-results">${cafeResults(state)}</div>`;
 }
 

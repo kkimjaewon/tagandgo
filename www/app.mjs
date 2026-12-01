@@ -1,8 +1,14 @@
 import { shops, setShopCatalog, resetShopCatalog, memberAction, posAction, newReference, demoState, seedDemoHistory, seedDemoRetention } from "./core.mjs";
-import { shell, cafeResults, dialogContent, usableCoupons, orderLabels, icon } from "./views.mjs";
+import { shell, cafeResults, dialogContent, usableCoupons, orderLabels, icon, matchingShops, html } from "./views.mjs";
 import { seedDemoCampaigns } from "./campaigns.mjs";
 import { quoteRepeatOrder, quoteSavedMenu } from "./customer.mjs";
 import { quotePickupOrder } from "./checkout.mjs";
+
+const shopCoords = {
+  pando: { lat: 37.5569, lng: 127.0462, place: "한양대 과학기술관 1F" },
+  dict: { lat: 37.5588, lng: 127.0439, place: "한양대 간호미래교육관 1F" },
+  tiamo: { lat: 37.5576, lng: 127.0466, place: "한양대 백남학술정보관 앞" },
+};
 
 const root = document.querySelector("#app");
 const notices = document.querySelector("#notice");
@@ -49,6 +55,7 @@ let stampTimer;
 let lastStamp = stampKey(state.profile);
 let counterFocusRequested = false;
 let stampFocusRequested = false;
+let cafeMap = null;
 let bridgeId = 0;
 const requests = new Map();
 
@@ -325,6 +332,63 @@ function updateCampaignEstimate() {
   output.textContent = '대상 메뉴 잔당 공헌이익 추정 ' + amount.toLocaleString('ko-KR') + '원' + (amount < minimum ? ' · 최소 금액 미달: 할인·비용을 조정하세요.' : '') + ' · 고정비·세금 등 미반영' + (kind === 'sponsor' ? ' · 지원금 수령 가정' : '');
 }
 
+function renderCafeMap() {
+  if (cafeMap) {
+    try { cafeMap.remove(); } catch {}
+    cafeMap = null;
+  }
+  const container = root.querySelector("#cafe-map");
+  if (!container) return;
+  if (!window.L) {
+    container.innerHTML = '<div class="map-fallback">지도를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요.</div>';
+    return;
+  }
+  const visible = matchingShops(state)
+    .map(shop => {
+      const coord = shop.lat && shop.lng ? { lat: shop.lat, lng: shop.lng, place: shop.area } : shopCoords[shop.id];
+      return coord ? { shop, ...coord } : null;
+    })
+    .filter(Boolean);
+
+  cafeMap = window.L.map(container, { scrollWheelZoom: false }).setView([37.5576, 127.0454], 16);
+  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  }).addTo(cafeMap);
+
+  if (!visible.length) return;
+  const bounds = [];
+  for (const entry of visible) {
+    const { shop, lat, lng, place } = entry;
+    const pin = window.L.divIcon({
+      className: "taggo-pin-wrap",
+      html: `<span class="taggo-pin">${icon("map")}<span>${html(shop.name)}</span></span>`,
+      iconSize: [0, 0],
+      iconAnchor: [0, 34],
+      popupAnchor: [0, -34],
+    });
+    const popupHtml = `<div class="map-popup">
+      <strong>${html(shop.name)}</strong>
+      <p>${html(place || shop.area)} · ${html(shop.hours)}</p>
+      <p class="map-popup-reward">${shop.goal}개 적립 시 ${html(shop.reward)}</p>
+      <button type="button" class="button map-popup-btn" data-map-shop="${html(shop.id)}">메뉴 및 픽업 보기</button>
+    </div>`;
+    const marker = window.L.marker([lat, lng], { icon: pin }).addTo(cafeMap).bindPopup(popupHtml);
+    marker.on("popupopen", event => {
+      const btn = event.popup.getElement()?.querySelector("[data-map-shop]");
+      if (btn) btn.addEventListener("click", () => {
+        state.shop = btn.dataset.mapShop;
+        state.orderReference = "";
+        run(() => navigate("shop"));
+      });
+    });
+    bounds.push([lat, lng]);
+  }
+  if (bounds.length === 1) cafeMap.setView(bounds[0], 17);
+  else cafeMap.fitBounds(bounds, { padding: [52, 52], maxZoom: 17 });
+  setTimeout(() => cafeMap?.invalidateSize(), 60);
+}
+
 function render() {
   const focus = document.activeElement;
   const focusId = focus && root.contains(focus) ? focus.id : "";
@@ -339,6 +403,7 @@ function render() {
   if (serverDetailsOpen && state.page === "account") root.querySelector("details.settings").open = true;
   if (retentionDetailsOpen && state.page === "pos") root.querySelector(".retention-details").open = true;
   if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
+  renderCafeMap();
   renderDialog();
   if (stampFocusRequested) {
     stampFocusRequested = false;
@@ -803,6 +868,7 @@ root.addEventListener("input", event => {
   if (event.target.id === "cafe-query") {
     state.query = event.target.value;
     root.querySelector("#cafe-results").innerHTML = cafeResults(state);
+    renderCafeMap();
   }
   if (event.target.name === "tag") {
     event.target.value = normalizeReaderInput(event.target.value);
