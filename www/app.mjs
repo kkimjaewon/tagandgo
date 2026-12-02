@@ -379,11 +379,22 @@ function renderCafeMap() {
     .filter(Boolean);
 
   cafeMap = window.L.map(container, { scrollWheelZoom: false }).setView([37.5576, 127.0454], 16);
-  window.L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd",
-    maxZoom: 20,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
+  const primaryTiles = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    referrerPolicy: "strict-origin-when-cross-origin",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
   }).addTo(cafeMap);
+
+  let switchedToFallback = false;
+  primaryTiles.on("tileerror", () => {
+    if (switchedToFallback || !cafeMap) return;
+    switchedToFallback = true;
+    cafeMap.removeLayer(primaryTiles);
+    window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19,
+      attribution: "Tiles &copy; Esri",
+    }).addTo(cafeMap);
+  });
 
   if (!visible.length) return;
   const bounds = [];
