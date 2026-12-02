@@ -54,13 +54,13 @@ const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://unpkg.com",
   "style-src 'self' 'unsafe-inline' https://unpkg.com",
-  "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
+  "img-src 'self' data: https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org https://unpkg.com",
   "font-src 'self' data:",
   "manifest-src 'self'",
   "worker-src 'self'",
   "base-uri 'none'",
   "frame-ancestors 'none'",
-  "connect-src 'self' https://*.tile.openstreetmap.org",
+  "connect-src 'self' https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org",
 ].join("; ");
 
 function readStatic(file) {
@@ -161,7 +161,7 @@ function execute(path, request, data) {
 
 createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("Referrer-Policy", "no-referrer");
+  response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   try {
     const path = new URL(request.url, "http://localhost").pathname;
     if (request.method === "GET" && path === "/health") {
