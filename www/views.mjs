@@ -399,14 +399,14 @@ function account(state) {
 }
 
 function pos(state) {
-  const { staff, found, server, selectedTag, receipt, posNote, catalog, overview, issued } = state;
+  const { staff, found, server, selectedTag, receipt, posNote, catalog, overview, issued, soundEnabled } = state;
   const shop = shopById(staff?.shop);
   if (!shop) return brandPill("Tag&Go FOR CAFE POS") + heading("Tag&Go 점주 POS", server ? "카운터의 매장과 POS PIN을 선택하세요." : "매장을 선택하고 적립을 체험하세요.") +
     `<form class="card form form-narrow" data-form="pos"><label>매장<select name="shop">${shops.map(shop => '<option value="' + shop.id + '">' + html(shop.name) + '</option>').join("")}</select></label>
       ${server ? '<label>POS PIN<input name="pin" type="password" inputmode="numeric" required autocomplete="off"></label>' : ""}
       <button class="button" type="submit">POS 열기</button></form>`;
   const scanPanel = `<section class="card panel">
-    <div class="section-title"><h2>고객 조회</h2>${button("새 조회", "clear-scan", "text")}</div>
+    <div class="section-title"><h2>고객 조회 · NFC 태그</h2>${button("새 조회", "clear-scan", "text")}</div>
     <p class="small muted">키링을 리더기에 대거나 고객 QR을 스캔하세요. 코드 입력도 가능해요.</p>
     <form class="inline-form" data-form="tag"><label>키링 ID 또는 QR 코드<input name="tag" maxlength="64" value="${html(selectedTag)}" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="button secondary">조회</button></form>
     ${!server || state.native ? `<div class="controls">${server ? "" : button("체험 키링 태그", "sample", "secondary")}${state.native ? button("휴대폰 NFC로 읽기", "native-scan", "secondary") : ""}</div>` : ""}
@@ -428,7 +428,8 @@ function pos(state) {
   }).join("");
   const sales = (overview.sales ?? []).map(sale => `<div class="row"><div><b>${html(sale.name)} · ${sale.qty}개</b><small>${dateTime.format(sale.time)} · ${sale.cancelled ? "취소됨" : sourceLabels[sale.source]}</small></div>
     ${sale.reversible ? button("적립 취소", "confirm-reverse", "secondary", 'data-id="' + html(sale.id) + '"') : ""}</div>`).join("");
-  return brandPill("Tag&Go FOR CAFE POS") + heading(shop.name + " POS", "결제 확인 후 적립하거나 픽업 주문을 처리하세요.") + '<div class="controls pos-shortcuts">' + button(icon('scan') + ' 적립·픽업 바로가기', 'counter-focus', 'secondary') + '</div>' + retentionPanel(state) +
+  return brandPill("Tag&Go FOR CAFE POS") + heading(shop.name + " POS", "키링 태그로 적립하거나 픽업 주문을 바로 처리하세요.") +
+    `<div class="controls pos-shortcuts">${button(icon("scan") + " 고객 조회 입력", "counter-focus", "secondary")}${button(icon("bell") + (soundEnabled ? " 주문 알림음 켜짐" : " 주문 알림음 꺼짐"), "toggle-sound", "secondary", 'aria-pressed="' + soundEnabled + '"')}</div>` +
     `<div class="pos-metrics">${[["적립 고객", overview.customers ?? 0, "명"], ["재적립 고객", overview.returning ?? 0, "명"], ["사용 쿠폰", overview.usedCoupons ?? 0, "장"]].map(([label, count, unit]) => `<div class="card"><small>${label}</small><strong>${count}<small>${unit}</small></strong></div>`).join("")}</div>
     <div class="grid two pos-panels">${scanPanel}
     <section class="card panel"><div class="section-title"><h2>픽업 주문</h2>${button("새로고침", "refresh", "text")}</div>
@@ -440,7 +441,7 @@ function pos(state) {
     <section class="card panel"><h2>메뉴 품절 관리</h2><div>${shop.menu.map(([name], index) => {
       const sold = catalog[shop.id]?.[index];
       return `<div class="row"><div><b>${html(name)}</b><small>${sold ? "품절" : "판매 중"}</small></div>${button(sold ? "판매 재개" : "품절 처리", "availability", "secondary", 'data-item="' + index + '"')}</div>`;
-    }).join("")}</div>${button("POS 로그아웃", "logout", "secondary")}</section></div>${campaignPanel(state)}`;
+    }).join("")}</div>${button("POS 로그아웃", "logout", "secondary")}</section></div>${retentionPanel(state)}${campaignPanel(state)}`;
 }
 
 export function shell(state) {

@@ -46,6 +46,7 @@ const state = {
   featuredDeal: "",
   features: initialServer ? [] : ["pickup-coupons-v1", "saved-menus-v1", "retention-v1"], orderQuote: null, orderCoupons: {}, savedMenuSource: null,
   retentionSegment: "second",
+  soundEnabled: storage.read("taggo-pos-sound", true),
 };
 let busy = false;
 let polling = false;
@@ -56,6 +57,7 @@ let lastStamp = stampKey(state.profile);
 let counterFocusRequested = false;
 let stampFocusRequested = false;
 let cafeMap = null;
+let knownOrderIds = null;
 let bridgeId = 0;
 const requests = new Map();
 
@@ -67,6 +69,29 @@ const hangulToQwerty = {
 };
 function normalizeReaderInput(raw) {
   return String(raw ?? "").split("").map(ch => hangulToQwerty[ch] ?? ch).join("").trim().toUpperCase();
+}
+
+function playOrderChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [880, 1174.66].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.14 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.3);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.32);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 700);
+  } catch {}
 }
 
 window.tagGoReply = (id, status, body) => {
@@ -99,8 +124,7 @@ function stampFeedback(qty) {
   try {
     if (native?.stampFeedback) native.stampFeedback();
     else navigator.vibrate?.(35);
-  } catch {
-  }
+  } catch {}
 }
 
 function updateProfile(profile) {
@@ -130,7 +154,7 @@ async function api(path, body, secret = "", address = state.server) {
     catch (error) { requests.delete(id); clearTimeout(timer); reject(error); }
   });
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 7000);
+  const timeoutId = setTimeout(() => controller.abort(), 9000);
   try {
     const response = await fetch(address + path, {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + secret },
@@ -216,7 +240,11 @@ async function refresh() {
   }));
   else { state.catalog = demo.state.soldOut; state.features = ["pickup-coupons-v1", "saved-menus-v1", "retention-v1"]; }
   if (state.page === "pos" && state.staff) {
-    work.push(posRequest("overview").then(result => { state.overview = result; state.managedCampaigns = result.campaigns ?? []; }));
+    work.push(posRequest("overview").then(result => {
+      state.overview = result;
+      state.managedCampaigns = result.campaigns ?? [];
+      knownOrderIds = new Set((result.orders ?? []).map(order => order.id));
+    }));
   }
   await Promise.all(work);
 }
@@ -430,6 +458,7 @@ async function run(task) {
   catch (error) {
     if (error.status === 401 && state.page === "pos") {
       state.staff = null;
+      knownOrderIds = null;
       clearScan();
       closeDialog();
       render();
@@ -450,7 +479,7 @@ async function navigate(page) {
   window.scrollTo(0, 0);
   try { await refresh(); }
   catch (error) {
-    if (error.status === 401 && page === "pos") { state.staff = null; clearScan(); }
+    if (error.status === 401 && page === "pos") { state.staff = null; knownOrderIds = null; clearScan(); }
     notice(error.message);
   }
 }
@@ -483,6 +512,7 @@ async function connect(value) {
     state.memberToken = storage.read("taggo-member-v1:" + url.origin, "");
     state.profile = null;
     state.staff = null;
+    knownOrderIds = null;
     state.cart = {};
     state.orderNotes = {};
     state.orderCoupons = {};
@@ -530,6 +560,7 @@ document.addEventListener("submit", event => {
         state.issued = null;
         state.overview = await posRequest("overview");
         state.managedCampaigns = state.overview.campaigns ?? [];
+        knownOrderIds = new Set((state.overview.orders ?? []).map(order => order.id));
         break;
       case "tag":
         await scan(data.tag);
@@ -690,6 +721,12 @@ document.addEventListener("click", event => {
       case "counter-focus":
         counterFocusRequested = true;
         break;
+      case "toggle-sound":
+        state.soundEnabled = !state.soundEnabled;
+        storage.write("taggo-pos-sound", state.soundEnabled);
+        if (state.soundEnabled) playOrderChime();
+        notice(state.soundEnabled ? "새 픽업 주문 알림음을 켰어요." : "새 픽업 주문 알림음을 껐어요.");
+        break;
       case "edit-campaign":
         state.campaignDraft = state.managedCampaigns.find(campaign => campaign.id === id);
         state.campaignFormValues = null;
@@ -822,6 +859,7 @@ document.addEventListener("click", event => {
         state.server = "";
         state.memberToken = "";
         state.staff = null;
+        knownOrderIds = null;
         state.cart = {};
         state.orderNotes = {};
         state.orderCoupons = {};
@@ -830,7 +868,7 @@ document.addEventListener("click", event => {
         storage.write("taggo-server-v1", "");
         await navigate("home");
         break;
-      case "logout": state.staff = null; clearScan(); break;
+      case "logout": state.staff = null; knownOrderIds = null; clearScan(); break;
       case "clear-scan": clearScan(); break;
       case "sample": await scan("TAG2026"); break;
       case "native-scan": notice(native.startScan()); break;
@@ -961,13 +999,25 @@ setInterval(async () => {
     if (before !== changes || (state.dialog && state.dialog.kind !== "pass") || document.activeElement?.matches("input, select, textarea")) return;
     const field = counter ? "overview" : "profile";
     if (JSON.stringify(next) !== JSON.stringify(state[field])) {
-      if (counter) { state.overview = next; state.managedCampaigns = next.campaigns ?? []; }
-      else updateProfile(next);
-      render();
+      if (counter) {
+        const incomingOrders = next.orders ?? [];
+        const hasNewOrder = knownOrderIds && incomingOrders.some(order => order.status === "submitted" && !knownOrderIds.has(order.id));
+        knownOrderIds = new Set(incomingOrders.map(order => order.id));
+        state.overview = next;
+        state.managedCampaigns = next.campaigns ?? [];
+        render();
+        if (hasNewOrder) {
+          if (state.soundEnabled) playOrderChime();
+          notice("새 픽업 주문이 들어왔어요!");
+        }
+      } else {
+        updateProfile(next);
+        if (!(state.page === "cafes" && state.mapMode)) render();
+      }
     }
   } catch (error) {
     if (before === changes && error.status === 401) {
-      if (counter) { state.staff = null; clearScan(); }
+      if (counter) { state.staff = null; knownOrderIds = null; clearScan(); }
       else setMember({ token: "", profile: null });
       render();
       notice(error.message);
