@@ -54,13 +54,13 @@ const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://unpkg.com",
   "style-src 'self' 'unsafe-inline' https://unpkg.com",
-  "img-src 'self' data: https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org https://unpkg.com",
+  "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://unpkg.com",
   "font-src 'self' data:",
   "manifest-src 'self'",
   "worker-src 'self'",
   "base-uri 'none'",
   "frame-ancestors 'none'",
-  "connect-src 'self' https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org",
+  "connect-src 'self' https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com",
 ].join("; ");
 
 function readStatic(file) {
