@@ -1,12 +1,12 @@
 {
   "id": "tagandgo-cafe-membership-v2",
-  "name": "Tag&Go · 동네 카페 멤버십",
-  "short_name": "Tag&Go",
+  "name": "MOA · 동네 카페 멤버십",
+  "short_name": "MOA",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#86A89B",
-  "theme_color": "#355952",
+  "background_color": "#EDF3FF",
+  "theme_color": "#0046C7",
   "icons": [
     {
       "src": "/icon-192.png",

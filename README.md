@@ -50,7 +50,8 @@
 
 ## 실행
 
-- Android 8 이상에서는 `dist/MOA-Android.apk`를 설치해요. 기존 Tag&Go 테스트 앱이 있으면 같은 앱의 업데이트로 설치할 수 있습니다.
+- Android 8 이상에서는 고객용 `dist/MOA-Android.apk`를 설치해요. 기존 Tag&Go 테스트 앱이 있으면 같은 앱의 업데이트로 설치할 수 있습니다.
+- 매장 카운터에서는 점주용 `dist/MOA-POS-Android.apk`를 함께 설치해요. 첫 화면이 POS이고, 테스트 서버 주소를 POS 화면에서 바로 입력할 수 있습니다.
 - Windows에서 `Start-TagAndGo.cmd`를 실행하면 콘솔에 주소와 점주 PIN이 표시됩니다. Node.js 22.13 이상 또는 Codex에 포함된 Node.js를 사용합니다.
 - PC에서 [고객 체험 화면](http://localhost:8787/), [서버에 연결된 고객 화면](http://localhost:8787/?live=1), [점주 POS](http://localhost:8787/?pos=1)를 열 수 있습니다.
 - 휴대폰을 PC 서버에 연결하려면 두 기기를 같은 와이파이에 연결하세요. 앱의 **마이 → 테스트 서버 연결**에 콘솔에 표시된 휴대폰용 IPv4 주소를 입력하고 닉네임으로 시작하면 됩니다. 서버 창은 테스트가 끝날 때까지 열어 둡니다.
@@ -86,7 +87,15 @@
 
 ## 빌드
 
-Android SDK 플랫폼 35, Build Tools 35.0.0, JDK 17 환경에서 `build-android.ps1 -SdkRoot <SDK 경로> -JdkRoot <JDK 경로>`를 실행합니다. Android 빌드는 `www`의 화면과 이미지, QR 생성기를 내장합니다. QR 생성기의 MIT 라이선스는 [qrcode-LICENSE.txt](www/qrcode-LICENSE.txt)에 있습니다.
+Android SDK 플랫폼 35, Build Tools 35.0.0, JDK 17, Node.js 22.13 이상 환경에서 `build-android.ps1 -SdkRoot <SDK 경로> -JdkRoot <JDK 경로>`를 실행합니다. Android 빌드는 `tools/android-bundle.mjs`로 `www`의 화면과 이미지, QR 생성기를 한 장의 페이지에 내장하고(추가 npm 설치 없음), 그 페이지를 APK의 `res/raw/taggo_page.html`로 넣습니다. QR 생성기의 MIT 라이선스는 [qrcode-LICENSE.txt](www/qrcode-LICENSE.txt)에 있습니다.
+
+고객 앱과 점주 앱은 같은 소스·같은 NFC 브리지에서 역할만 달리해 두 개로 빌드합니다.
+
+- `build-android.ps1` → `dist/MOA-Android.apk` (고객, `com.tagandgo.pilot`, 고객 홈으로 시작)
+- `build-android.ps1 -Role merchant` → `dist/MOA-POS-Android.apk` (점주, `com.tagandgo.pilot.pos`, POS 화면으로 시작)
+- `build-android.ps1 -Role all` → 둘 다
+
+패키지 이름이 달라 두 앱을 한 휴대폰에 함께 설치할 수 있고, 고객 앱은 기존 설치본을 그대로 업데이트합니다. 역할 구분은 빌드 시 페이지에 넣는 `<meta name="taggo-app-role">` 하나이며, `www/app.mjs`가 이 값으로 첫 화면과 하단 메뉴를 정합니다. 웹에서 점주 화면은 기존처럼 `/pos` 주소로 엽니다. NFC 리더·태그 조회·서버 API 경로(`MainActivity.java`)는 두 앱이 완전히 동일합니다.
 
 Pretendard 가변 글꼴은 웹과 APK에 함께 포함합니다. [원본 글꼴](https://github.com/orioncactus/pretendard)과 [SIL Open Font License](www/fonts/Pretendard-LICENSE.txt)를 확인할 수 있습니다. 키링은 마이 화면의 디자인 시안입니다. 적립이 완료되면 블루 스탬프 애니메이션과 짧은 햅틱 피드백을 제공하며, 진동은 기기와 시스템 설정에 따라 동작합니다.
 
@@ -94,7 +103,7 @@ Pretendard 가변 글꼴은 웹과 APK에 함께 포함합니다. [원본 글꼴
 
 ## 캠페인 사용
 
-홈의 스탬프 아래 **오늘의 혜택**과 매장 상세에서 첫 방문·타임딜·기관 지원 쿠폰을 받아 기존 쿠폰함에서 사용합니다. **마이 → 점주 POS**의 캠페인 관리에서 등록·수정·발급 종료와 예산·성과를 확인합니다. 실제 서버에는 점주가 캠페인을 등록해야 합니다.
+홈의 스탬프 아래 **오늘의 혜택**과 매장 상세에서 첫 방문·타임딜·기관 지원 쿠폰을 받아 기존 쿠폰함에서 사용합니다. **점주 POS**(웹 `/pos` 또는 점주 앱)의 캠페인 관리에서 등록·수정·발급 종료와 예산·성과를 확인합니다. 실제 서버에는 점주가 캠페인을 등록해야 합니다.
 
 체험 모드의 기관 참여 코드는 **MOADEMO26**입니다. 실제 사용 승인은 직원이 NFC 또는 QR로 고객을 조회하고, 날짜 포함 영수증 번호와 대상 메뉴·구매 금액을 확인한 뒤 처리합니다. 유상 대상 음료는 1잔 자동 적립되므로 같은 음료를 별도로 다시 적립하지 않습니다. 첫 방문은 MOA 계정 기록과 직원 확인을 함께 사용합니다.
 
