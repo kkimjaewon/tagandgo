@@ -1,11 +1,11 @@
 <#
-    Builds the MOA Android APKs.
+    Builds the Tag and Go (Tag&Go) Android APKs.
 
     Customer app (default):  .\build-android.ps1
-        package com.tagandgo.pilot      label MOA       opens the customer home screen
+        package com.tagandgo.pilot      label Tag&Go    opens the customer home screen
 
     Merchant (POS) app:      .\build-android.ps1 -Role merchant
-        package com.tagandgo.pilot.pos  label MOA POS   opens the counter POS screen
+        package com.tagandgo.pilot.pos  label Tag&Go POS  opens the counter POS screen
 
     Both:                    .\build-android.ps1 -Role all
 
@@ -45,12 +45,12 @@ if (-not $node) { throw 'Node.js 22.13 or newer is required on PATH to assemble 
 $targets = [ordered]@{
     customer = @{
         Manifest = Join-Path $PSScriptRoot 'android\AndroidManifest.xml'
-        Apk      = 'MOA-Android.apk'
+        Apk      = 'TagAndGo-Android.apk'
         Alias    = 'Coffee-Pass-Android.apk'
     }
     merchant = @{
         Manifest = Join-Path $PSScriptRoot 'android\AndroidManifest.merchant.xml'
-        Apk      = 'MOA-POS-Android.apk'
+        Apk      = 'TagAndGo-POS-Android.apk'
         Alias    = $null
     }
 }

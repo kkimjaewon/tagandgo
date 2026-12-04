@@ -12,26 +12,26 @@ const read = file => readFileSync(join(root, file), "utf8");
 const customer = bundleAndroidPage({ role: "customer" });
 const merchant = bundleAndroidPage({ role: "merchant" });
 
-test("the customer APK page opens the customer app with the MOA identity", () => {
+test("the customer APK page opens the customer app with the Tag&Go identity", () => {
   assert.match(customer, /<meta name="taggo-app-role" content="customer">/);
   assert.doesNotMatch(customer, /content="pos"/);
-  assert.match(customer, /--brand: #0046c7/);
-  assert.match(customer, /--brand-light: #edf3ff/);
-  assert.match(customer, /<span class="brand-name">MOA<\/span>/);
-  assert.doesNotMatch(customer, /Tag&amp;Go|Tag&Go/);
+  assert.match(customer, /--brand: #355952/);
+  assert.match(customer, /--brand-light: #ebf3ef/);
+  assert.match(customer, /<span class="brand-name">Tag&amp;Go<\/span>/);
+  assert.doesNotMatch(customer, /<span class="brand-name">MOA<\/span>/);
   assert.match(customer, /동네 카페 멤버십을 불러오는 중이에요/);
 });
 
 test("the merchant APK page opens the POS screen with the same bundle", () => {
   assert.match(merchant, /<meta name="taggo-app-role" content="pos">/);
-  assert.match(merchant, /--brand: #0046c7/);
-  assert.match(merchant, /<span class="brand-name">MOA<\/span>/);
+  assert.match(merchant, /--brand: #355952/);
+  assert.match(merchant, /<span class="brand-name">Tag&amp;Go<\/span>/);
   // The role marker is what makes www/app.mjs start on the POS page and drop the customer tabs.
   const app = read("www/app.mjs");
   assert.match(app, /const appRole = document\.querySelector\('meta\[name="taggo-app-role"\]'\)\?\.content \?\? "";/);
   assert.match(app, /const desktopPos = appRole === "pos" \|\| location\.pathname === "\/pos"/);
   assert.match(app, /if \(desktopPos && page !== "pos"\) page = "pos";/);
-  // Only the customer tabs are hidden in the merchant app, so the MOA header stays visible.
+  // Only the customer tabs are hidden in the merchant app, so the Tag&Go header stays visible.
   assert.match(app, /root\.querySelectorAll\('nav\.nav \[data-action="navigate"\]:not\(\[data-page="pos"\]\)'\)/);
 });
 
@@ -51,7 +51,7 @@ test("both packaged pages are self contained and keep the native bridge", () => 
 });
 
 test("the packaged module script stays valid ES module syntax", () => {
-  const dir = mkdtempSync(join(tmpdir(), "moa-bundle-"));
+  const dir = mkdtempSync(join(tmpdir(), "taggo-bundle-"));
   for (const [role, page] of [["customer", customer], ["merchant", merchant]]) {
     const script = page.match(/<script type="module">\n([\s\S]*?)\n<\/script>/);
     assert.ok(script, role);
@@ -74,8 +74,8 @@ test("customer and merchant manifests differ only in identity, never in NFC acce
   }
   assert.match(customerManifest, /package="com\.tagandgo\.pilot"/);
   assert.match(merchantManifest, /package="com\.tagandgo\.pilot\.pos"/);
-  assert.match(customerManifest, /android:label="MOA"/);
-  assert.match(merchantManifest, /android:label="MOA POS"/);
+  assert.match(customerManifest, /android:label="Tag&amp;Go"/);
+  assert.match(merchantManifest, /android:label="Tag&amp;Go POS"/);
   const nfcLines = text => text.split(/\r?\n/).filter(line => /NFC|nfc/.test(line)).join("\n");
   assert.equal(nfcLines(customerManifest), nfcLines(merchantManifest));
 });
@@ -97,25 +97,25 @@ test("the build script produces both APKs from one NFC-safe source tree", () => 
   assert.match(script, /\[ValidateSet\('customer', 'merchant', 'all'\)\]/);
   assert.match(script, /'--role', \$name, '--source', \$webSource/);
   assert.match(script, /AndroidManifest\.merchant\.xml/);
-  assert.match(script, /MOA-Android\.apk/);
-  assert.match(script, /MOA-POS-Android\.apk/);
+  assert.match(script, /TagAndGo-Android\.apk/);
+  assert.match(script, /TagAndGo-POS-Android\.apk/);
   assert.match(script, /MainActivity\.java'\)\)\s*\r?\n\s*\$java = \$java\.Replace\('package com\.tagandgo\.pilot;'/);
   assert.equal((script.match(/\{/g) || []).length, (script.match(/\}/g) || []).length);
   assert.doesNotMatch(script, /unzip|Invoke-Expression/);
 });
 
-test("the shared web source keeps the December features behind the new identity", () => {
+test("the shared web source keeps the December features with the Tag&Go identity", () => {
   const css = read("www/style.css");
   const app = read("www/app.mjs");
   const views = read("www/views.mjs");
   const html = read("www/index.html");
-  assert.match(css, /--brand: #0046c7;/);
+  assert.match(css, /--brand: #355952;/);
   assert.match(app, /function renderCafeMap\(\)/);
   assert.match(app, /function playOrderChime\(\)/);
   assert.match(app, /function normalizeReaderInput\(raw\)/);
   assert.match(views, /id="cafe-map"/);
   assert.match(views, /data-form="server"/);
   assert.match(html, /id="cafe-map"|leaflet@1\/9\/4|leaflet@1\.9\.4/);
-  assert.match(html, /<title>MOA · 동네 카페 멤버십<\/title>/);
+  assert.match(html, /<title>Tag&amp;Go · 동네 카페 멤버십<\/title>/);
   assert.match(html, /name="taggo-app-role" content="customer"/);
 });

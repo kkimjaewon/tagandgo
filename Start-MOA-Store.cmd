@@ -15,7 +15,7 @@ if errorlevel 1 (
 set "MOA_STORE_MODE=1"
 set "TAGGO_PORT=8890"
 set "TAGGO_HOST=0.0.0.0"
-echo MOA 점주 서버 설정을 준비합니다.
+echo Tag&Go 점주 서버 설정을 준비합니다.
 echo PC 브라우저에서 http://localhost:8890/setup 을 열어 주세요.
 echo 이 창을 닫으면 테스트 서버가 종료됩니다.
 "%NODE_EXE%" "%~dp0server.mjs"

@@ -8,6 +8,6 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
-        <item name="android:colorAccent">#0046C7</item>
+        <item name="android:colorAccent">#355952</item>
     </style>
 </resources>

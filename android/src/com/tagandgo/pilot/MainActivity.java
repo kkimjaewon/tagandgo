@@ -67,7 +67,7 @@ public final class MainActivity extends Activity {
             Log.e("TagAndGo", "Could not read packaged home screen", error);
             TextView message = new TextView(this);
             message.setGravity(android.view.Gravity.CENTER);
-            message.setText("MOA 화면을 읽지 못했어요. 최신 APK를 다시 설치해 주세요.");
+            message.setText("Tag&Go 화면을 읽지 못했어요. 최신 APK를 다시 설치해 주세요.");
             setContentView(message);
         }
     }
