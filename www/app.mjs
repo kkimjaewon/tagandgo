@@ -556,7 +556,7 @@ document.addEventListener("submit", event => {
         await posRequest("retentionTrial", { accepted: data.accepted === "on" });
         closeDialog();
         await refresh();
-        notice("MOA Pro 유료 파일럿을 시작했어요. 이제 재방문 혜택을 만들 수 있어요.");
+        notice("Tag&Go Pro 유료 파일럿을 시작했어요. 이제 재방문 혜택을 만들 수 있어요.");
         break;
       case "restore":
         if (!state.server) throw new Error("마이에서 원래 사용하던 서버에 연결해 주세요.");
