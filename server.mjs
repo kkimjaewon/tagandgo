@@ -18,7 +18,6 @@ const pin = process.env.TAGGO_PIN || String(randomInt(100000, 1000000));
 const pinBytes = Buffer.from(pin);
 const sessions = new Map();
 const attempts = new Map();
-const staticCache = new Map();
 const hour = 60 * 60 * 1000;
 const store = openStore(resolve(process.env.MOA_DATABASE || database.replace(/\.json$/i, "") + ".sqlite"), database, newState);
 const update = operation => store.update(operation);
@@ -26,28 +25,28 @@ const setupToken = randomBytes(24).toString("hex");
 if (merchantMode && store.read().merchantServer) setShopCatalog([store.read().merchantServer.shop]);
 
 const files = new Map([
-  ["/", ["index.html", "text/html; charset=utf-8", "no-cache"]],
-  ["/pos", ["index.html", "text/html; charset=utf-8", "no-cache"]],
-  ["/index.html", ["index.html", "text/html; charset=utf-8", "no-cache"]],
-  ["/manifest.json", ["manifest.json", "application/manifest+json; charset=utf-8", "no-cache"]],
-  ["/sw.js", ["sw.js", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/icon-192.png", ["icon-192.png", "image/png", "no-cache"]],
-  ["/icon-512.png", ["icon-512.png", "image/png", "no-cache"]],
-  ["/style.css", ["style.css", "text/css; charset=utf-8", "no-cache"]],
-  ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/core.mjs", ["core.mjs", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/campaigns.mjs", ["campaigns.mjs", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/customer.mjs", ["customer.mjs", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/checkout.mjs", ["checkout.mjs", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/retention.mjs", ["retention.mjs", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/views.mjs", ["views.mjs", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/qrcode.js", ["qrcode.js", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/qrcode-LICENSE.txt", ["qrcode-LICENSE.txt", "text/plain; charset=utf-8", "public, max-age=86400"]],
-  ["/coffee-daylight.webp", ["coffee-daylight.webp", "image/webp", "public, max-age=604800"]],
-  ["/fonts/PretendardVariable.woff2", ["fonts/PretendardVariable.woff2", "font/woff2", "public, max-age=604800"]],
-  ["/fonts/Pretendard-LICENSE.txt", ["fonts/Pretendard-LICENSE.txt", "text/plain; charset=utf-8", "public, max-age=86400"]],
-  ["/store-setup.mjs", ["store-setup.mjs", "text/javascript; charset=utf-8", "no-cache"]],
-  ["/store-setup.css", ["store-setup.css", "text/css; charset=utf-8", "no-cache"]],
+  ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/pos", ["index.html", "text/html; charset=utf-8"]],
+  ["/index.html", ["index.html", "text/html; charset=utf-8"]],
+  ["/manifest.json", ["manifest.json", "application/manifest+json; charset=utf-8"]],
+  ["/sw.js", ["sw.js", "text/javascript; charset=utf-8"]],
+  ["/icon-192.png", ["icon-192.png", "image/png"]],
+  ["/icon-512.png", ["icon-512.png", "image/png"]],
+  ["/style.css", ["style.css", "text/css; charset=utf-8"]],
+  ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
+  ["/core.mjs", ["core.mjs", "text/javascript; charset=utf-8"]],
+  ["/campaigns.mjs", ["campaigns.mjs", "text/javascript; charset=utf-8"]],
+  ["/customer.mjs", ["customer.mjs", "text/javascript; charset=utf-8"]],
+  ["/checkout.mjs", ["checkout.mjs", "text/javascript; charset=utf-8"]],
+  ["/retention.mjs", ["retention.mjs", "text/javascript; charset=utf-8"]],
+  ["/views.mjs", ["views.mjs", "text/javascript; charset=utf-8"]],
+  ["/qrcode.js", ["qrcode.js", "text/javascript; charset=utf-8"]],
+  ["/qrcode-LICENSE.txt", ["qrcode-LICENSE.txt", "text/plain; charset=utf-8"]],
+  ["/coffee-daylight.webp", ["coffee-daylight.webp", "image/webp"]],
+  ["/fonts/PretendardVariable.woff2", ["fonts/PretendardVariable.woff2", "font/woff2"]],
+  ["/fonts/Pretendard-LICENSE.txt", ["fonts/Pretendard-LICENSE.txt", "text/plain; charset=utf-8"]],
+  ["/store-setup.mjs", ["store-setup.mjs", "text/javascript; charset=utf-8"]],
+  ["/store-setup.css", ["store-setup.css", "text/css; charset=utf-8"]],
 ]);
 
 const csp = [
@@ -62,19 +61,6 @@ const csp = [
   "frame-ancestors 'none'",
   "connect-src 'self' https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com",
 ].join("; ");
-
-function readStatic(file) {
-  if (!staticCache.has(file)) {
-    staticCache.set(file, readFileSync(resolve(root, "www", file)));
-  }
-  return staticCache.get(file);
-}
-
-function clientIp(request) {
-  const forwarded = request.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.trim()) return forwarded.split(",")[0].trim();
-  return request.socket.remoteAddress || "unknown";
-}
 
 const json = (response, status, data) => {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -147,7 +133,7 @@ function execute(path, request, data) {
       if (!secret || !Object.hasOwn(state.members, secret)) throw new HttpError(401, "회원 연결이 만료되었습니다.");
       if (["profile", "quoteOrder"].includes(data.action)) return memberAction(state, secret, data.action, data);
       return update(next => memberAction(next, secret, data.action, data));
-    case "/api/pos": return authenticatePos(data, clientIp(request), state.merchantServer);
+    case "/api/pos": return authenticatePos(data, request.socket.remoteAddress, state.merchantServer);
     case "/api/counter": {
       const session = sessions.get(secret);
       if (!session || session.expires <= Date.now()) throw new HttpError(401, "POS에 다시 로그인해 주세요.");
@@ -168,10 +154,13 @@ createServer(async (request, response) => {
       json(response, 200, { ok: true, service: "Tag&Go" });
       return;
     }
+    if (request.method === "GET" && path === "/" && merchantMode && store.read().merchantServer && !/[?&](?:live|pos)=1(?:&|$)/.test(request.url)) {
+      response.writeHead(302, { Location: "/?live=1" }); response.end(); return;
+    }
     if (request.method === "GET" && path === "/setup") {
       if (!merchantMode || !isLocalOwner(request)) throw new HttpError(403, "점주 서버 실행 파일을 열고 PC의 localhost:8890/setup에 접속해 주세요.");
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" });
-      response.end(readStatic("store-setup.html"));
+      response.end(readFileSync(resolve(root, "www", "store-setup.html")));
       return;
     }
     if (request.method === "GET" && path === "/" && merchantMode && !store.read().merchantServer) {
@@ -180,10 +169,10 @@ createServer(async (request, response) => {
       return;
     }
     if (request.method === "GET" && files.has(path)) {
-      const [file, type, cacheControl] = files.get(path);
+      const [file, type] = files.get(path);
       response.setHeader("Content-Security-Policy", csp);
-      response.writeHead(200, { "Content-Type": type, "Cache-Control": cacheControl });
-      response.end(readStatic(file));
+      response.writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache" });
+      response.end(readFileSync(resolve(root, "www", file)));
       return;
     }
     if (request.method !== "POST" || !path.startsWith("/api/")) {
@@ -216,6 +205,7 @@ createServer(async (request, response) => {
 }).on("error", error => {
   store.close();
   if (error.code !== "EADDRINUSE") throw error;
-  console.error(port + " 포트를 사용 중입니다.");
+  console.error(port + " 포트를 사용 중입니다. 이미 실행한 Tag&Go 서버가 있다면 그 창을 열어 두고 아래 주소에 접속하세요.");
+  console.error("http://localhost:" + port + (merchantMode ? "/setup" : "/"));
   process.exitCode = 1;
 });
