@@ -24,25 +24,21 @@ const nav = (page, name) => page.getByRole('navigation', { name: '주 메뉴' })
       external.push(route.request().url()); return route.abort();
     });
     await page.goto('https://appassets.androidplatform.net/index.html');
-    await nav(page, '마이').click(); await btn(page, '수신 설정 관리').click();
+    // Customer bundle: the packaged page must announce the customer role and hide the counter POS.
+    assert.equal(await page.locator('meta[name="taggo-app-role"]').getAttribute('content'), 'customer');
+    await nav(page, '마이').click();
+    assert.equal(await page.getByRole('button', { name: '점주 POS', exact: true }).count(), 0);
+    await btn(page, '수신 설정 관리').click();
     await btn(page, '팬도로시 혜택 받기').click(); await btn(page, '팬도로시 혜택 받지 않기').waitFor();
-    await btn(page, '닫기').click(); await btn(page, '점주 POS').click(); await btn(page, 'POS 열기').click();
-    await page.getByRole('heading', { name: '오늘의 고객 관리', exact: true }).waitFor();
-    await btn(page, '프로 파일럿 안내').click(); await page.getByLabel('무료 파일럿 범위와 기간을 확인했습니다', { exact: true }).check();
-    await btn(page, '30일 무료 파일럿 시작').click();
-    await page.locator('.retention-action').first().getByRole('button', { name: '재방문 혜택 만들기', exact: true }).click();
-    await page.getByLabel('대상 메뉴 변동비 (선택)', { exact: true }).fill('1000');
-    await page.locator('#campaign-estimate').filter({ hasText: '1,500원' }).waitFor();
-    await btn(page, '닫기').click(); await btn(page, '적립·픽업 바로가기').click();
-    assert.equal(await page.locator('[data-form="tag"] input').evaluate(element => element === document.activeElement), true);
-    await nav(page, '마이').click(); await page.locator('details.settings > summary').click();
+    await btn(page, '닫기').click();
+    await page.locator('details.settings > summary').click();
     await page.getByLabel('서버 주소', { exact: true }).fill(origin); await btn(page, '서버 연결').click();
-    await nav(page, '홈').click(); await page.getByLabel('닉네임', { exact: true }).fill('APK 재방문 QA'); await btn(page, '시작하기').click();
+    await nav(page, '홈').click(); await page.getByLabel('닉네임', { exact: true }).fill('APK 고객 QA'); await btn(page, '시작하기').click();
     await nav(page, '마이').click(); await btn(page, '수신 설정 관리').click();
     await btn(page, '팬도로시 혜택 받기').click(); await btn(page, '팬도로시 혜택 받지 않기').waitFor();
     await btn(page, '닫기').click(); await page.reload(); await nav(page, '마이').click(); await btn(page, '수신 설정 관리').click();
     await btn(page, '팬도로시 혜택 받지 않기').waitFor();
     assert.deepEqual(errors, []); assert.deepEqual(external, []);
-    console.log('PASS: actual Android bundled page, offline consent, sample retention segments, trial, cost preview, counter shortcut, native server bridge and persisted consent; no external resources.');
+    console.log('PASS: customer APK bundled page (role=customer), offline store consent, native server bridge, nickname join and persisted consent; no counter POS entry, no external resources.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

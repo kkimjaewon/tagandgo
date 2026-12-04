@@ -15,7 +15,8 @@ const notices = document.querySelector("#notice");
 const dialog = document.querySelector("#sheet");
 const native = window.TagGoAndroid;
 const launch = new URLSearchParams(location.search);
-const desktopPos = location.pathname === "/pos" || location.pathname.startsWith("/pos/") || launch.get("pos") === "1";
+const appRole = document.querySelector('meta[name="taggo-app-role"]')?.content ?? "";
+const desktopPos = appRole === "pos" || location.pathname === "/pos" || location.pathname.startsWith("/pos/") || launch.get("pos") === "1";
 const storage = {
   read(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -438,7 +439,7 @@ function render() {
   if (!desktopPos) {
     root.querySelectorAll('[data-action="navigate"][data-page="pos"]').forEach(el => el.remove());
   } else {
-    root.querySelectorAll('[data-action="navigate"]:not([data-page="pos"])').forEach(el => el.remove());
+    root.querySelectorAll('nav.nav [data-action="navigate"]:not([data-page="pos"])').forEach(el => el.remove());
   }
   if (serverDetailsOpen && state.page === "account") root.querySelector("details.settings").open = true;
   if (retentionDetailsOpen && state.page === "pos") root.querySelector(".retention-details").open = true;
@@ -555,7 +556,7 @@ document.addEventListener("submit", event => {
         await posRequest("retentionTrial", { accepted: data.accepted === "on" });
         closeDialog();
         await refresh();
-        notice("Tag&Go Pro 유료 파일럿을 시작했어요. 이제 재방문 혜택을 만들 수 있어요.");
+        notice("MOA Pro 유료 파일럿을 시작했어요. 이제 재방문 혜택을 만들 수 있어요.");
         break;
       case "restore":
         if (!state.server) throw new Error("마이에서 원래 사용하던 서버에 연결해 주세요.");

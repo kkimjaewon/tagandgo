@@ -23,7 +23,7 @@ async function start(database, merchant = false) {
   });
   await new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("server startup timed out")), 10000);
-    child.stdout.on("data", data => { if (data.toString().includes("테스트 서버가 시작")) { clearTimeout(timeout); resolve(); } });
+    child.stdout.on("data", data => { if (data.toString().includes("서버가 시작됐습니다")) { clearTimeout(timeout); resolve(); } });
     child.once("exit", code => { clearTimeout(timeout); reject(new Error("server exited " + code)); });
   });
   return { child, origin: "http://127.0.0.1:" + port };
