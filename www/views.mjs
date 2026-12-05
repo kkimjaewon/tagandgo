@@ -412,11 +412,11 @@ function roiCard(state) {
   const [year, month] = String(roi.month ?? "").split("-");
   const monthLabel = year && month ? Number(year) + "년 " + Number(month) + "월" : "이번 달";
   const settled = roi.contribution !== null && roi.contribution !== undefined;
-  const head = '<div class="pos-roi-head"><div><p class="pos-roi-eyebrow">TAG&amp;GO PRO · ' + monthLabel + ' 성과</p><h2>Tag&amp;Go로 다시 온 손님</h2></div><span class="pos-roi-badge">추정</span></div>';
-  if (!roi.uses) return '<section class="pos-roi pos-roi-empty" aria-label="이번 달 재방문 성과">' + head +
+  const head = title => '<div class="pos-roi-head"><div><p class="pos-roi-eyebrow">TAG&amp;GO PRO · ' + monthLabel + ' 성과</p><h2>' + title + '</h2></div><span class="pos-roi-badge">추정</span></div>';
+  if (!roi.uses) return '<section class="pos-roi pos-roi-empty" aria-label="이번 달 재방문 성과">' + head("이번 달 재방문 성과") +
     '<p class="pos-roi-note">아직 이번 달 다시 방문 혜택 사용 기록이 없어요. 아래 <b>오늘의 고객 관리</b>에서 재방문 혜택을 만들면, 직원이 확인한 사용 기록으로 매달 성과를 계산해 드려요.</p></section>';
   const multiple = roi.multiple === null || roi.multiple === undefined ? "—" : roi.multiple > 0 ? "약 " + roi.multiple + "배" : "아직 회수 전";
-  return '<section class="pos-roi" aria-label="이번 달 재방문 성과">' + head +
+  return '<section class="pos-roi" aria-label="이번 달 재방문 성과">' + head("Tag&amp;Go로 다시 온 손님") +
     '<div class="pos-roi-main"><div class="pos-roi-hero"><small>' + (settled ? "재방문 순매출(추정)" : "재방문 결제(추정)") + '</small><strong>' + won(settled ? roi.contribution : roi.revenue) +
     '</strong><span>재방문 결제 ' + won(roi.revenue) + ' · 할인 ' + won(roi.discount) + '</span></div>' +
     '<div class="pos-roi-chips"><div><small>돌아온 고객</small><b>' + roi.customers + '<i>명</i></b></div><div><small>재방문 혜택 사용</small><b>' + roi.uses + '<i>건</i></b></div>' +
