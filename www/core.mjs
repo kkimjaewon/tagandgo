@@ -1,6 +1,7 @@
 import { campaignFeed, manageCampaign, claimCampaign, redeemCampaign, seedDemoCampaigns } from "./campaigns.mjs";
 import { heldCouponOrder, quotePickupOrder } from "./checkout.mjs";
 import { retentionOverview, retentionRoi, retentionMonthKey, startRetentionTrial, setStoreConsent } from "./retention.mjs";
+import { issuePrepaidPass, usePrepaidPass, prepaidOverview, memberPrepaidPasses, autoDealConfig, autoDealFeed, setAutoDeal, setRainyDay, previewAutoDeal, claimAutoDeal, lapsedRadar, issueLapsedCoupon, closingReport } from "./merchant-tools.mjs";
 
 const sampleShops = [
   { id: "pando", name: "팬도로시", area: "한양대 앞", goal: 8, reward: "아메리카노 1잔", tone: "peach", initials: "P", hours: "09:00–21:00", menu: [["아메리카노", 3000], ["카페라떼", 3800], ["바닐라라떼", 4200]] },
@@ -71,7 +72,8 @@ const getShop = id => {
 };
 
 export function newState() {
-  return { members: {}, tags: {}, transactions: {}, soldOut: {}, passes: {}, receipts: {}, orders: {}, campaigns: {}, campaignClaims: {}, campaignRedemptions: {} };
+  return { members: {}, tags: {}, transactions: {}, soldOut: {}, passes: {}, receipts: {}, orders: {}, campaigns: {}, campaignClaims: {}, campaignRedemptions: {},
+    prepaidPasses: {}, autoDeals: {}, lapsedCoupons: {} };
 }
 
 export function createMember(state, name) {
@@ -95,6 +97,7 @@ const profileOf = (state, member) => ({
   }), activity: member.activity.slice(0, 50),
   orders: Object.values(state.orders ?? {}).filter(order => order.member === member.code).slice(-30).reverse().map(orderDetails),
   savedMenus: member.savedMenus ?? [],
+  prepaidPasses: memberPrepaidPasses(state, member),
   storeConsents: member.storeConsents ?? {},
   campaigns: campaignFeed(state, member, shops),
 });
@@ -197,6 +200,11 @@ export function memberAction(state, secret, action, data) {
   }
   if (action === "claimCampaign") {
     claimCampaign(state, member, shops, data, now);
+    return profileOf(state, member);
+  }
+  if (action === "claimAutoDeal") {
+    // 점주가 켜 둔 한가한 시간·비 오는 날 타임딜을 손님이 앱에서 쿠폰으로 받는다.
+    claimAutoDeal(state, member, getShop(data.shop), data, now);
     return profileOf(state, member);
   }
   if (action === "cancelOrder") {
@@ -330,6 +338,10 @@ function counterSummary(state, shopId) {
     campaigns: manageCampaign(state, getShop(shopId), "list", {}),
     retention: retentionOverview(state, shopId, now),
     roi: retentionRoi(state, shopId, now),
+    prepaid: prepaidOverview(state, shopId, now),
+    autoDeal: autoDealConfig(state, shopId, now),
+    radar: lapsedRadar(state, shopId, now),
+    report: closingReport(state, shopId, now),
     orders: Object.values(state.orders ?? {}).filter(order => order.shop === shopId && !["pickedUp", "cancelled"].includes(order.status))
       .map(order => ({ ...orderDetails(order), name: order.name })),
     sales: transactions.slice(0, 12).map(([id, transaction], index) => ({
@@ -350,6 +362,26 @@ export function posAction(state, shopId, action, data) {
   const now = Date.now();
   if (action === "overview") return counterSummary(state, shopId);
   if (action === "retentionTrial") return startRetentionTrial(state, shopId, data, now);
+  if (["autoDealSet", "autoDealRainDay", "autoDealPreview"].includes(action)) {
+    if (action === "autoDealSet") return setAutoDeal(state, shopId, data, now);
+    if (action === "autoDealRainDay") return setRainyDay(state, shopId, data, now);
+    return previewAutoDeal(state, shopId, data, now);
+  }
+  if (action === "prepaidIssue" || action === "prepaidUse") {
+    const customer = resolveCustomer(state, data, now);
+    if (!customer.member) throw new Error("회원 키링 또는 QR을 다시 확인해 주세요.");
+    const result = action === "prepaidIssue"
+      ? issuePrepaidPass(state, shop, customer.member, data, now)
+      : usePrepaidPass(state, shop, customer.member, data, now);
+    if (customer.pass) customer.pass.used = now;
+    return result;
+  }
+  if (action === "lapsedCoupon") {
+    if (typeof data.member !== "string") throw new Error("쿠폰을 보낼 고객을 확인해 주세요.");
+    const member = memberForCode(state, data.member);
+    if (!member) throw new Error("쿠폰을 보낼 고객을 확인해 주세요.");
+    return issueLapsedCoupon(state, shop, member, data, now);
+  }
   const campaignActions = { campaignList: "list", campaignCreate: "create", campaignEdit: "edit", campaignEnd: "end" };
   if (Object.hasOwn(campaignActions, action)) return manageCampaign(state, shop, campaignActions[action], data, now);
   if (action === "availability") {
@@ -489,8 +521,13 @@ export function posAction(state, shopId, action, data) {
       result = { used: true, stampEarned: earnedStamp, feeAmount: purchase.feeAmount };
     }
     coupon.used = now;
-    coupon.savedAmount = coupon.discountAmount ?? shop.menu[0][1];
-    member.activity.unshift({ shop: shopId, time: now, type: "coupon", value: coupon.discountAmount ?? shop.menu[0][1] });
+    coupon.savedAmount = coupon.stampBonus ? 0 : (coupon.discountAmount ?? shop.menu[0][1]);
+    member.activity.unshift({ shop: shopId, time: now, type: "coupon", value: coupon.savedAmount });
+    // 타임딜 '스탬프 +1' 쿠폰은 매장 확인 때 스탬프를 한 개 더 쌓는다.
+    if (coupon.stampBonus) {
+      grant(state, member, shop, coupon.stampBonus, "auto-stamp:" + coupon.id, "campaign", now);
+      result = { ...result, stampEarned: true };
+    }
     if (key) state.transactions[key] = { tag: identifier, coupon: data.coupon, payload, result };
     if (pass) pass.used = now;
     return result;
@@ -626,6 +663,17 @@ export function demoState() {
   const now = Date.now();
   member.coupons = [{ id: newReference(), shop: "dict", expires: now + 5 * day, used: null }];
   member.activity = [{ shop: "pando", time: now, qty: 1, type: "stamp" }];
+  // 체험 모드에서도 점주 전용 4종 기능이 바로 보이도록 시연 값을 채운다.
+  setAutoDeal(state, "pando", { rule: "offPeak", enabled: true, reward: "discount" }, now);
+  setAutoDeal(state, "pando", { rule: "rain", enabled: true, reward: "stamp" }, now);
+  setRainyDay(state, "pando", { rainy: true }, now);
+  issuePrepaidPass(state, shops[0], member, { reference: newReference(), price: shops[0].menu[0][1] * 10 }, now - 20 * day);
+  for (let index = 0; index < 3; index += 1) usePrepaidPass(state, shops[0], member, { qty: 1, reference: newReference() }, now - (8 - index * 3) * day);
+  const regular = state.members[createMember(state, "시연 · 회수권 단골").token];
+  issuePrepaidPass(state, shops[0], regular, { reference: newReference(), price: shops[0].menu[0][1] * 10 }, now - 3 * day);
+  // 마감 리포트에 오늘 기록이 보이도록 시연 적립·회수권 차감을 하나씩 남긴다.
+  grant(state, regular, shops[0], 2, "demo-today-stamp:" + regular.code, "nfc", now - 2 * 3600000);
+  usePrepaidPass(state, shops[0], member, { qty: 1, reference: newReference() }, now - 3600000);
   seedDemoHistory(state, secret);
   return { state, secret };
 }

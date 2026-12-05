@@ -285,3 +285,46 @@ test("member self keyring, rejection reason and reward pickup work through the H
     rmSync(directory, { recursive: true });
   }
 });
+
+test("merchant prepaid pass and rain time deal work and persist through the HTTP API", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "moa-merchant-tools-"));
+  const database = join(directory, "state.sqlite"), servers = [];
+  try {
+    servers.push(await start(database));
+    const owner = (await request(servers[0], "/api/pos", { shop: "pando", pin: "672510" })).body;
+    const account = (await request(servers[0], "/api/join", { name: "회수권 고객" })).body;
+    assert.equal((await request(servers[0], "/api/member", { action: "registerTag", tag: "APIKEY001" }, account.token)).status, 200);
+    const issued = await request(servers[0], "/api/counter", { action: "prepaidIssue", tag: "APIKEY001", reference: newReference() }, owner.token);
+    assert.equal(issued.status, 200);
+    assert.equal(issued.body.total, 10);
+    assert.equal(issued.body.remaining, 10);
+    assert.equal((await request(servers[0], "/api/counter", { action: "prepaidUse", tag: "APIKEY001", qty: 1, reference: newReference() }, owner.token)).body.remaining, 9);
+    assert.equal((await request(servers[0], "/api/counter", { action: "prepaidUse", tag: "APIKEY001", qty: 10, reference: newReference() }, owner.token)).status, 400);
+    assert.equal((await request(servers[0], "/api/counter", { action: "autoDealSet", rule: "rain", enabled: true, reward: "stamp" }, owner.token)).status, 200);
+    assert.equal((await request(servers[0], "/api/counter", { action: "autoDealRainDay", rainy: true }, owner.token)).status, 200);
+    const feed = (await request(servers[0], "/api/catalog", {})).body.autoDeals;
+    assert.equal(feed.length, 1);
+    assert.equal(feed[0].rule, "rain");
+    assert.equal(feed[0].rewardLabel, "스탬프 +1");
+    const claimed = await request(servers[0], "/api/member", { action: "claimAutoDeal", shop: "pando", rule: "rain" }, account.token);
+    assert.equal(claimed.status, 200);
+    assert.equal(claimed.body.coupons.at(-1).kind, "auto");
+    assert.equal(claimed.body.coupons.at(-1).stampBonus, 1);
+    assert.equal((await request(servers[0], "/api/member", { action: "claimAutoDeal", shop: "pando", rule: "rain" }, account.token)).status, 400);
+    servers.push(await start(database));
+    const restoredOwner = (await request(servers[1], "/api/pos", { shop: "pando", pin: "672510" })).body;
+    const overview = (await request(servers[1], "/api/counter", { action: "overview" }, restoredOwner.token)).body;
+    assert.equal(overview.prepaid.remaining, 9);
+    assert.equal(overview.autoDeal.rainDay, true);
+    assert.ok(overview.report.date);
+    const profile = (await request(servers[1], "/api/member", { action: "profile" }, account.token)).body;
+    assert.equal(profile.prepaidPasses[0].remaining, 9);
+    assert.ok(profile.coupons.some(coupon => coupon.kind === "auto"));
+    const foreign = (await request(servers[1], "/api/pos", { shop: "dict", pin: "672510" })).body;
+    assert.equal((await request(servers[1], "/api/counter", { action: "prepaidUse", tag: "APIKEY001", qty: 1, reference: newReference() }, foreign.token)).status, 400);
+  } finally {
+    await Promise.all(servers.map(async server => { const exited = once(server.child, "exit"); server.child.kill(); await exited; }));
+    assert.ok(resolve(directory).startsWith(resolve(tmpdir())) && resolve(directory).includes("moa-merchant-tools-"));
+    rmSync(directory, { recursive: true });
+  }
+});

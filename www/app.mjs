@@ -1,6 +1,7 @@
 import { shops, setShopCatalog, resetShopCatalog, memberAction, posAction, newReference, demoState, seedDemoHistory, seedDemoRetention, seedDemoRoi, orderCancelReasons, resolveAppEntry } from "./core.mjs";
 import { shell, cafeResults, dialogContent, usableCoupons, orderLabels, icon, matchingShops, html } from "./views.mjs";
 import { seedDemoCampaigns } from "./campaigns.mjs";
+import { autoDealFeed } from "./merchant-tools.mjs";
 import { quoteRepeatOrder, quoteSavedMenu } from "./customer.mjs";
 import { quotePickupOrder } from "./checkout.mjs";
 
@@ -47,10 +48,12 @@ const state = {
   cafesView: "shops", benefitEligible: true, benefitFavorites: false, walletShop: "", walletKind: "all",
   orderNotes: {}, repeatQuote: null,
   featuredDeal: "",
-  features: initialServer ? [] : ["pickup-coupons-v1", "saved-menus-v1", "retention-v1"], orderQuote: null, orderCoupons: {}, savedMenuSource: null,
+  features: initialServer ? [] : ["pickup-coupons-v1", "saved-menus-v1", "retention-v1", "prepaid-passes-v1", "auto-deals-v1", "lapsed-radar-v1", "closing-report-v1"], orderQuote: null, orderCoupons: {}, savedMenuSource: null,
   retentionSegment: "second",
   soundEnabled: storage.read("taggo-pos-sound", true),
-  registering: false,
+  registering: false, posTab: "counter",
+  autoDeals: initialServer ? [] : autoDealFeed(demo.state, shops),
+  prepaidIssueRef: "", prepaidUseRef: "",
 };
 let busy = false;
 let polling = false;
@@ -247,9 +250,10 @@ async function refresh() {
     else resetShopCatalog();
     state.catalog = result.soldOut;
     state.campaigns = result.campaigns ?? [];
+    state.autoDeals = result.autoDeals ?? [];
     state.features = result.features ?? [];
   }));
-  else { state.catalog = demo.state.soldOut; state.features = ["pickup-coupons-v1", "saved-menus-v1", "retention-v1"]; }
+  else { state.catalog = demo.state.soldOut; state.autoDeals = autoDealFeed(demo.state, shops); state.features = ["pickup-coupons-v1", "saved-menus-v1", "retention-v1", "prepaid-passes-v1", "auto-deals-v1", "lapsed-radar-v1", "closing-report-v1"]; }
   if (state.page === "pos" && state.staff) {
     work.push(posRequest("overview").then(result => {
       state.overview = result;
@@ -512,6 +516,8 @@ async function scan(value) {
     state.found = await posRequest("identify", { tag: normalized });
     state.selectedTag = normalized;
     state.receipt = { reference: newReference(), qty: null };
+    state.prepaidIssueRef = newReference();
+    state.prepaidUseRef = newReference();
     stampFocusRequested = true;
     if (state.found.selectedCoupon) selectCouponForRedemption(state.found.selectedCoupon);
   } catch (error) {
@@ -942,6 +948,68 @@ document.addEventListener("click", event => {
       case "logout": state.staff = null; knownOrderIds = null; clearScan(); break;
       case "clear-scan": clearScan(); break;
       case "sample": await scan("TAG2026"); break;
+      case "pos-demo": {
+        // 웹 체험판에서만: 서버 없이 내장 시연 데이터로 점주 POS를 바로 열어 본다.
+        if (!state.posEntry) throw new Error("체험 모드 점주 화면은 웹 체험판에서만 열 수 있어요.");
+        resetShopCatalog();
+        state.server = "";
+        state.memberToken = "";
+        state.catalog = demo.state.soldOut;
+        state.autoDeals = autoDealFeed(demo.state, shops);
+        state.staff = { shop: shops[0].id };
+        state.posTab = "counter";
+        state.overview = await posRequest("overview");
+        state.managedCampaigns = state.overview.campaigns ?? [];
+        knownOrderIds = new Set((state.overview.orders ?? []).map(order => order.id));
+        notice("체험 모드 점주 화면을 열었어요. 시연 고객으로 바로 눌러볼 수 있어요.");
+        break;
+      }
+      case "pos-tab": state.posTab = value; break;
+      case "prepaid-issue": {
+        const result = await posRequest("prepaidIssue", { tag: state.selectedTag, reference: state.prepaidIssueRef });
+        state.prepaidIssueRef = newReference();
+        state.posNote = "10잔 회수권을 발급했어요. 남은 " + result.remaining + "잔";
+        await afterCounterAction();
+        break;
+      }
+      case "prepaid-use": {
+        const result = await posRequest("prepaidUse", { tag: state.selectedTag, qty: 1, reference: state.prepaidUseRef });
+        state.prepaidUseRef = newReference();
+        state.posNote = "회수권 1잔을 차감했어요. 남은 " + result.remaining + "잔";
+        await afterCounterAction();
+        break;
+      }
+      case "auto-deal-toggle":
+        await posRequest("autoDealSet", { rule: value, enabled: change === "true" });
+        await refresh();
+        notice("자동 타임딜 스위치를 " + (change === "true" ? "켰어요." : "껐어요."));
+        break;
+      case "auto-deal-reward":
+        await posRequest("autoDealSet", { rule: value, reward: item });
+        await refresh();
+        notice("타임딜 혜택을 바꿨어요.");
+        break;
+      case "auto-deal-preview":
+        await posRequest("autoDealPreview", { rule: value });
+        await refresh();
+        notice(value ? "30분 동안 손님 홈에 타임딜 배너를 미리 보여요." : "타임딜 미리보기를 껐어요.");
+        break;
+      case "rain-day":
+        await posRequest("autoDealRainDay", { rainy: change === "true" });
+        await refresh();
+        notice(change === "true" ? "오늘 비 오는 날 타임딜이 켜져요." : "오늘 비 오는 날 설정을 껐어요.");
+        break;
+      case "claim-auto-deal":
+        if (!state.profile) { await navigate("home"); break; }
+        updateProfile(await memberRequest("claimAutoDeal", { shop: id, rule: value }));
+        notice("타임딜 쿠폰을 받았어요. 오늘 매장에서 사용하세요.");
+        break;
+      case "lapsed-coupon": {
+        const result = await posRequest("lapsedCoupon", { member: id, reference: newReference() });
+        await refresh();
+        notice(result.duplicate ? "이미 사용할 수 있는 재방문 쿠폰이 있어요." : "재방문 쿠폰을 보냈어요. 문자 비용은 0원이에요.");
+        break;
+      }
       case "native-scan": notice(native.startScan()); break;
       case "confirm-redeem":
         selectCouponForRedemption(id);

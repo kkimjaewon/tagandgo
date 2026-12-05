@@ -10,8 +10,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROLES = { customer: "customer", merchant: "pos" };
-const MODULES = ["retention.mjs", "campaigns.mjs", "checkout.mjs", "core.mjs", "customer.mjs", "views.mjs", "app.mjs"];
-const LOCAL_IMPORT = /^import \{[^}\n]+\} from "\.\/(?:core|views|campaigns|customer|checkout|retention)\.mjs";\r?\n/gm;
+const MODULES = ["retention.mjs", "campaigns.mjs", "checkout.mjs", "merchant-tools.mjs", "core.mjs", "customer.mjs", "views.mjs", "app.mjs"];
+const LOCAL_IMPORT = /^import \{[^}\n]+\} from "\.\/(?:core|views|campaigns|customer|checkout|retention|merchant-tools)\.mjs";\r?\n/gm;
 const EXPORT = /^export (?=(?:const|function|let|class)\s)/gm;
 
 function parseArgs(argv) {

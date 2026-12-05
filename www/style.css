@@ -517,3 +517,65 @@ textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .keyring-manual { margin-top: 10px; }
 .keyring-manual summary { cursor: pointer; font-weight: 700; }
 .reward-ready { margin-bottom: 6px; }
+
+/* 점주 전용 4종: 선불 회수권 · 자동 타임딜 · 이탈 단골 레이더 · 안심 마감 리포트 */
+.pill.green { background: var(--soft-green); color: var(--green); }
+.pill.warn { background: #faf0e2; color: #8a5a12; }
+.pos-tabs { width: 100%; overflow-x: auto; margin-bottom: 16px; }
+.pos-tabs .button { flex: 0 0 auto; }
+.pos-prepaid-metrics, .report-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.pos-prepaid-metrics > div, .report-metrics > div { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #f8faff; }
+.pos-prepaid-metrics small, .report-metrics small { display: block; color: var(--muted); font-size: 11px; }
+.pos-prepaid-metrics strong, .report-metrics strong { display: block; color: var(--brand-deep); font-size: 18px; font-variant-numeric: tabular-nums; }
+.pos-prepaid-metrics i, .report-metrics i { margin-left: 2px; color: var(--muted); font-size: 11px; font-style: normal; }
+.report-metrics em { display: block; color: var(--muted); font-size: 11px; font-style: normal; }
+.prepaid-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.prepaid-actions .button { min-height: 42px; }
+.pos-prepaid-list { margin-top: 8px; border-top: 1px solid var(--line); }
+.pos-prepaid-list .row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.radar-summary { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 12px 0; color: var(--muted); font-size: 13px; }
+.radar-summary b { margin-left: 4px; color: var(--ink); }
+.radar-rows { display: grid; gap: 8px; }
+.radar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); }
+.radar-row small { display: block; color: var(--muted); font-size: 12px; }
+.radar-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.auto-deal-rows { display: grid; gap: 10px; margin-top: 12px; }
+.auto-deal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.auto-deal-row.on { border-color: #c9dbfc; background: #f8faff; }
+.auto-deal-copy b { display: block; font-size: 15px; }
+.auto-deal-copy > small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.auto-deal-rewards { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.auto-deal-rewards .button { min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--muted); font-size: 12px; }
+.auto-deal-rewards .button.selected { border-color: #c9dbfc; background: var(--brand-light); color: var(--brand); }
+.auto-deal-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.report-alerts { display: grid; gap: 8px; margin-top: 10px; }
+.report-alert { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #f0d2c8; border-radius: 10px; background: #fdf4f1; }
+.report-alert > div { flex: 1; min-width: 0; }
+.report-alert small { display: block; color: var(--muted); font-size: 12px; }
+.report-alert-icon { display: inline-grid; flex: 0 0 auto; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #fae8e2; color: #8c3525; }
+.report-alert-icon svg { width: 17px; height: 17px; }
+.time-deal-banner { margin-top: 18px; padding: 16px 18px; border: 1px solid #c9dbfc; border-radius: 12px; background: linear-gradient(180deg, #f2f7ff, var(--white)); }
+.time-deal-head { display: flex; align-items: center; gap: 10px; }
+.time-deal-head .eyebrow { margin: 0; }
+.time-deal-head h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+.time-deal-head .pill { margin-left: auto; }
+.time-deal-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--brand); color: var(--white); flex: 0 0 auto; }
+.time-deal-icon svg { width: 20px; height: 20px; }
+.time-deal-rows { display: grid; gap: 8px; margin-top: 12px; }
+.time-deal-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #dbe6fb; }
+.time-deal-row h3 { margin: 2px 0; font-size: 16px; }
+.time-deal-row > div { min-width: 0; }
+.time-deal-row .button { flex: 0 0 auto; }
+.time-deal-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+.prepaid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.prepaid-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.prepaid-card h3 { margin: 2px 0; font-size: 18px; }
+@media (max-width: 760px) {
+  .pos-prepaid-metrics, .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .auto-deal-row { grid-template-columns: minmax(0, 1fr); }
+  .auto-deal-actions { justify-content: flex-start; }
+  .radar-row { align-items: flex-start; flex-direction: column; }
+  .radar-actions { width: 100%; justify-content: space-between; }
+  .time-deal-row { align-items: flex-start; flex-direction: column; }
+  .time-deal-row .button { align-self: flex-start; }
+}
