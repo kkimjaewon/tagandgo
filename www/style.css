@@ -650,79 +650,219 @@ textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 
 
 
-/* ── 48시간 첫 방문 골든타임 케어 (손님) ─────────────────────────────── */
-.golden-care-banner { margin: 18px 0; padding: 20px; border-radius: 16px; background: linear-gradient(135deg, #0046c7 0%, #00318f 100%); color: #ffffff; display: grid; gap: 8px; }
-.golden-care-head { display: flex; align-items: center; gap: 10px; }
-.golden-care-head > div { flex: 1; min-width: 0; }
-.golden-care-head h2 { margin: 0; color: #ffffff; font-size: 19px; }
-.golden-care-head .eyebrow { margin: 0 0 2px; color: #bcd2ff; }
-.golden-care-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #ffffff1f; color: #ffffff; flex: 0 0 auto; }
-.golden-care-head .pill.warn { background: #ffffff; color: #00318f; }
-.golden-care-shop { margin: 0; color: #c9dbfc; font-size: 12px; }
-.golden-care-message { margin: 2px 0 0; color: #ffffff; font-size: 18px; font-weight: 650; line-height: 1.45; letter-spacing: -.02em; }
-.golden-care-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
-.golden-care-cta { background: #ffffff; color: var(--brand-deep); border-color: #ffffff; }
-.golden-care-banner .small { color: #c9dbfc; }
+/* ── 시안 적용 (2026-12): 48시간 골든타임 케어 · 동네 카페 연합 크로스 쿠폰 ───
+   손님 홈과 점주 POS를 로열 블루(#0046C7) 한 색, 흰 카드 + 연한 통계 박스 +
+   꽉 찬 파란 CTA로 같은 디자인 언어에 맞춥니다. */
 
-/* ── 동네 카페 연합 크로스 쿠폰 (손님) ────────────────────────────────── */
-.cross-club { margin: 18px 0; border: 1px solid #c9dbfc; border-radius: 18px; background: var(--white); overflow: hidden; }
-.cross-club-hero { display: grid; gap: 8px; padding: 24px 22px; background: linear-gradient(160deg, #0046c7 0%, #00318f 100%); color: #ffffff; }
-.cross-club-hero h2 { margin: 0; color: #ffffff; font-size: 26px; }
-.cross-club-hero .eyebrow { margin: 0; color: #bcd2ff; }
-.cross-club-lead { margin: 0; color: #d7e3fb; font-size: 14px; }
-.cross-club-chip { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 6px 12px; border-radius: 999px; background: #ffffff1f; color: #ffffff; font-size: 12px; font-weight: 650; }
-.cross-club-chip svg { width: 15px; height: 15px; }
-.cross-club-shops { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 18px 12px; }
-.cross-club-shop { display: grid; justify-items: center; gap: 2px; min-width: 82px; text-align: center; }
-.cross-club-shop-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 2px solid transparent; background: var(--brand-light); color: var(--brand); }
-.cross-club-shop.current .cross-club-shop-icon { border-color: var(--brand); background: var(--white); }
-.cross-club-shop b { font-size: 13px; }
-.cross-club-shop small { color: var(--muted); font-size: 11px; }
-.cross-club-shop em { color: var(--brand); font-size: 10px; font-style: normal; font-weight: 750; }
-.cross-club-link { width: 16px; height: 2px; background: repeating-linear-gradient(90deg, #c9dbfc 0 4px, transparent 4px 7px); }
-.cross-reward { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; margin: 0 14px 14px; padding: 18px; border: 1px solid #dfe9fd; border-radius: 14px; background: #f8faff; }
-.cross-reward h3 { margin: 2px 0 6px; font-size: 18px; }
-.cross-reward-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
-.cross-reward-cta { min-height: 44px; }
-.cross-coupon { display: grid; place-items: center; gap: 2px; min-width: 108px; padding: 14px 10px; border-radius: 10px; background: var(--brand); color: #ffffff; text-align: center; box-shadow: inset 0 0 0 1px #ffffff33; }
-.cross-coupon span { padding: 2px 8px; border-radius: 999px; background: #ffffff24; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
-.cross-coupon strong { font-size: 22px; letter-spacing: -.02em; }
-.cross-coupon em { color: #d7e3fb; font-size: 12px; font-style: normal; }
-.cross-club-note { padding: 0 16px 16px; }
+/* 공통 인라인 일러스트 */
+.art-latte, .art-nfc { display: block; width: 100%; height: 100%; }
 
-/* ── 점주 POS: 골든타임 케어 · 크로스 쿠폰 ─────────────────────────────── */
-.pos-golden, .pos-cross { border-top: 2px solid var(--brand); padding-top: 24px; }
-.pos-golden .section-title, .pos-cross .section-title { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
-.switch { display: inline-flex; align-items: center; gap: 10px; padding: 5px 12px 5px 6px; border: 1px solid var(--line); border-radius: 999px; background: #eef1f5; color: var(--muted); font-size: 12px; font-weight: 750; flex: 0 0 auto; }
-.switch > span { position: relative; width: 44px; height: 26px; border-radius: 999px; background: #c4ccd8; transition: background .18s ease; }
-.switch > span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px #00000033; transition: transform .18s ease; }
-.switch.on { border-color: #bcd2ff; background: var(--brand-light); color: var(--brand-deep); }
+/* ── 점주 POS 공통 카드 ──────────────────────────────────────────────── */
+.pos-golden, .pos-cross { border-top: 0; padding-top: 0; }
+.gcare-card { display: grid; gap: 18px; padding: 22px 20px; border: 1px solid #e4ebf7; border-radius: 22px; background: var(--white); box-shadow: 0 16px 38px rgba(0, 53, 150, .07); }
+.gcare-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 14px; }
+.gcare-copy { min-width: 0; }
+.gcare-eyebrow { margin: 0 0 8px; color: var(--brand); font-size: 13px; font-weight: 750; letter-spacing: -.01em; }
+.gcare-title { margin: 0; color: var(--ink); font-size: clamp(20px, 6vw, 24px); font-weight: 800; line-height: 1.3; letter-spacing: -.045em; word-break: keep-all; text-wrap: balance; }
+.gcare-state { color: var(--brand); font-weight: 800; letter-spacing: -.02em; }
+.gcare-lead { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; word-break: keep-all; }
+.gcare-main { display: grid; gap: 14px; align-content: start; }
+
+/* 시안의 큼직한 로열 블루 필 토글 */
+.switch { position: relative; display: inline-flex; align-items: center; padding: 0; border: 0; background: transparent; flex: 0 0 auto; }
+.switch > span { position: relative; display: block; width: 62px; height: 36px; border-radius: 999px; background: #d7ddea; transition: background .18s ease; }
+.switch > span::after { content: ""; position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: #ffffff; box-shadow: 0 2px 6px rgba(9, 30, 66, .22); transition: transform .18s ease; }
 .switch.on > span { background: var(--brand); }
-.switch.on > span::after { transform: translateX(18px); }
-.golden-preview { display: grid; gap: 8px; margin: 14px 0; padding: 18px; border: 1px solid #dfe9fd; border-radius: 14px; background: #f4f8ff; }
-.golden-preview-head { display: flex; align-items: center; gap: 8px; }
-.golden-preview-head b { flex: 1; }
-.golden-preview-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--brand); color: #ffffff; flex: 0 0 auto; }
-.golden-preview-icon svg { width: 17px; height: 17px; }
-.golden-preview-message { color: var(--ink); font-size: 19px; font-weight: 650; line-height: 1.45; letter-spacing: -.02em; }
-.golden-rewards { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
-.golden-rewards .button.selected { border-color: #c9dbfc; background: var(--brand-light); color: var(--brand); }
-.golden-targets { display: grid; gap: 8px; margin-top: 10px; }
-.golden-target { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); }
+.switch.on > span::after { transform: translateX(26px); }
+.switch > b { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.switch:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: 999px; }
+
+/* 연한 배경의 라운드 통계 박스 */
+.gcare-stats { display: grid; gap: 14px; padding: 18px; border-radius: 18px; background: linear-gradient(180deg, #f4f8ff 0%, #edf3ff 100%); }
+.gcare-stats-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.gcare-stats-head p { margin: 0; color: #48597d; font-size: 12.5px; font-weight: 700; letter-spacing: -.01em; word-break: keep-all; }
+.gcare-spark { width: 92px; height: 42px; flex: 0 0 auto; }
+.gcare-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gcare-metrics.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gcare-metrics > div { min-width: 0; }
+.gcare-metrics small { display: block; color: #5c6c8c; font-size: 11.5px; font-weight: 650; word-break: keep-all; }
+.gcare-metrics strong { display: block; margin-top: 2px; color: var(--brand-deep); font-size: 22px; font-weight: 800; line-height: 1.25; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gcare-metrics i { margin-left: 2px; color: #5c6c8c; font-size: 11.5px; font-style: normal; font-weight: 700; }
+.gcare-metric-hero strong { color: var(--brand); font-size: 24px; }
+
+/* 혜택 선택 칩 */
+.gcare-rewards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gcare-rewards .button { min-height: 46px; padding: 9px 12px; border: 1px solid #dfe7f5; border-radius: 13px; background: #f8fafd; color: #48597d; font-size: 13px; font-weight: 700; white-space: normal; }
+.gcare-rewards .button.selected { border-color: var(--brand); background: var(--brand-light); color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+
+/* 고객 알림 미리보기 카드 */
+.gcare-preview { display: grid; gap: 14px; padding: 18px; border: 1px solid #e4ebf7; border-radius: 20px; background: var(--white); box-shadow: 0 10px 26px rgba(0, 53, 150, .06); }
+.gcare-preview-head { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px dashed #dbe5f5; }
+.gcare-preview-head b { flex: 1; min-width: 0; color: var(--brand); font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
+.gcare-bell { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #ffffff; flex: 0 0 auto; box-shadow: 0 6px 14px rgba(0, 70, 199, .28); }
+.gcare-bell svg { width: 18px; height: 18px; }
+.gcare-preview-state { padding: 3px 9px; border-radius: 999px; background: var(--brand-light); color: var(--brand); font-size: 11px; font-weight: 750; white-space: nowrap; }
+.gcare-preview-body { display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center; gap: 14px; }
+.gcare-preview-art { display: block; width: 100px; height: 100px; padding: 6px; border-radius: 50%; background: radial-gradient(circle at 50% 42%, #f8fbff 0%, #eaf1ff 68%, #e2ecff 100%); }
+.gcare-preview-text { display: grid; gap: 6px; min-width: 0; }
+.gcare-preview-to { margin: 0; color: #6b7c9c; font-size: 11.5px; font-weight: 650; word-break: keep-all; }
+.gcare-preview-to b { color: var(--brand-deep); font-weight: 750; }
+.gcare-preview-message { margin: 0; color: var(--ink); font-size: 17px; font-weight: 750; line-height: 1.45; letter-spacing: -.03em; word-break: keep-all; }
+.gcare-preview-message strong { color: var(--brand); font-weight: 800; }
+.gcare-preview-cta { width: 100%; min-height: 54px; border-radius: 14px; background: var(--brand); color: #ffffff; font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 12px 22px rgba(0, 70, 199, .22); white-space: normal; }
+.gcare-preview-cta:disabled { background: #dce3ef; color: #78849a; box-shadow: none; }
+.gcare-preview-note { margin: 0; color: #8792a6; font-size: 11.5px; line-height: 1.5; text-align: center; word-break: keep-all; }
+
+/* 대상 고객 목록 */
+.golden-targets { display: grid; gap: 8px; }
+.golden-target { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #e8eef8; border-radius: 14px; background: #fbfcff; }
 .golden-target > div:first-child { min-width: 0; }
-.golden-target b { display: block; }
-.golden-target small { display: block; color: var(--muted); font-size: 12px; }
+.golden-target b { display: block; font-size: 14px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.golden-target small { display: block; color: var(--muted); font-size: 11.5px; }
 .golden-target-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .golden-target-actions .button { min-height: 42px; }
-.cross-club-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.cross-club-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px dashed var(--line); border-radius: 999px; background: #f7f9fc; color: var(--muted); font-size: 12.5px; font-weight: 600; }
-.cross-club-pill svg { width: 15px; height: 15px; }
-.cross-club-pill.on { border-style: solid; border-color: #c9dbfc; background: var(--brand-light); color: var(--brand-deep); }
 
-@media (max-width: 600px) {
-  .cross-reward { grid-template-columns: minmax(0, 1fr); }
-  .cross-coupon { grid-auto-flow: column; justify-content: center; gap: 10px; min-width: 0; padding: 12px; }
+/* ── 손님 홈 · 48시간 골든타임 배너 ──────────────────────────────────── */
+.golden-care-banner { display: grid; gap: 14px; margin: 18px 0; padding: 18px 18px 16px; border: 1px solid #e4ebf7; border-radius: 22px; background: var(--white); box-shadow: 0 14px 32px rgba(0, 53, 150, .08); }
+.golden-care-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.golden-care-head h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 800; letter-spacing: -.035em; word-break: keep-all; }
+.golden-care-head .eyebrow { margin: 0 0 2px; color: var(--brand); font-size: 11.5px; letter-spacing: .06em; }
+.golden-care-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--brand); color: #ffffff; flex: 0 0 auto; box-shadow: 0 8px 16px rgba(0, 70, 199, .24); }
+.golden-care-icon svg { width: 20px; height: 20px; }
+.golden-care-head .pill.warn { background: var(--brand-light); color: var(--brand); font-size: 11px; }
+.golden-care-body { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 14px; }
+.golden-care-art { display: block; width: 104px; height: 104px; padding: 7px; border-radius: 50%; background: radial-gradient(circle at 50% 42%, #f8fbff 0%, #eaf1ff 68%, #e2ecff 100%); }
+.golden-care-copy { display: grid; gap: 6px; min-width: 0; }
+.golden-care-shop { margin: 0; color: var(--brand); font-size: 12px; font-weight: 750; }
+.golden-care-message { margin: 0; color: var(--brand-deep); font-size: 17px; font-weight: 800; line-height: 1.42; letter-spacing: -.035em; word-break: keep-all; }
+.golden-care-status { margin: 0; }
+.golden-care-actions { display: grid; }
+.golden-care-cta { width: 100%; min-height: 54px; border-radius: 14px; background: var(--brand); color: #ffffff; font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 12px 22px rgba(0, 70, 199, .22); white-space: normal; }
+.golden-care-note { margin: 0; color: #8792a6; font-size: 11.5px; text-align: center; word-break: keep-all; }
+
+/* ── 손님 홈 · 동네 카페 연합 크로스 쿠폰 ─────────────────────────────── */
+.cross-club { margin: 18px 0; border-radius: 22px; background: var(--white); box-shadow: 0 16px 40px rgba(0, 45, 130, .10); }
+.cross-club-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 6px; padding: 24px 20px 40px; border-radius: 22px 22px 0 0; background: linear-gradient(152deg, #0a5bee 0%, #0046c7 44%, #002c80 100%); color: #ffffff; }
+.cross-club-hero-copy { min-width: 0; align-self: center; }
+.cross-club-hero .eyebrow { margin: 0 0 10px; color: #b7cdff; font-size: 10.5px; letter-spacing: .1em; }
+.cross-club-hero h2 { margin: 0 0 12px; color: #ffffff; font-size: clamp(22px, 6.4vw, 28px); font-weight: 800; line-height: 1.24; letter-spacing: -.05em; word-break: keep-all; }
+.cross-club-lead { margin: 0; color: #d7e4ff; font-size: 12.5px; line-height: 1.6; word-break: keep-all; }
+.cross-club-hero-art { display: grid; justify-items: center; align-self: center; gap: 6px; }
+.cross-club-hero-art .art-nfc { width: 100%; height: auto; filter: drop-shadow(0 12px 18px rgba(0, 16, 60, .38)); }
+.cross-club-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #ffffff; color: #0b2a63; font-size: 11.5px; font-weight: 800; white-space: nowrap; box-shadow: 0 8px 18px rgba(0, 20, 70, .26); }
+.cross-club-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.cross-club-card { position: relative; z-index: 1; display: grid; gap: 16px; margin: -26px 12px 0; padding: 20px 16px 22px; border-radius: 20px; background: var(--white); box-shadow: 0 12px 28px rgba(0, 45, 130, .10); }
+.cross-club-card-title { margin: 0; color: var(--ink); font-size: 16px; font-weight: 800; letter-spacing: -.035em; }
+.cross-club-shops { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 4px 2px; }
+.cross-club-shop { display: grid; justify-items: center; gap: 3px; min-width: 68px; text-align: center; }
+.cross-club-shop-icon { position: relative; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: #eef4ff; color: var(--brand); }
+.cross-club-shop-icon svg { width: 25px; height: 25px; stroke-width: 1.6; }
+.cross-club-check { position: absolute; top: -1px; right: -1px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand); color: #ffffff; border: 2px solid #ffffff; }
+.cross-club-check svg { width: 11px; height: 11px; stroke-width: 3; }
+.cross-club-shop b { color: var(--brand-deep); font-size: 13px; font-weight: 750; letter-spacing: -.02em; }
+.cross-club-shop small { color: #8792a6; font-size: 11px; }
+.cross-club-shop em { color: var(--brand); font-size: 10.5px; font-style: normal; font-weight: 750; }
+.cross-club-shop.current .cross-club-shop-icon { background: #ffffff; box-shadow: inset 0 0 0 2px var(--brand); }
+.cross-club-link { align-self: flex-start; width: 14px; height: 6px; margin-top: 28px; background-image: radial-gradient(circle, #b9cdf3 1.6px, transparent 1.9px); background-size: 7px 6px; background-repeat: repeat-x; }
+
+/* 오늘의 리워드 */
+.cross-reward { position: relative; display: grid; gap: 14px; margin: 0 12px 12px; padding: 20px 16px 22px; border-radius: 20px; background: var(--white); box-shadow: 0 16px 36px rgba(0, 45, 130, .10); }
+.cross-reward-head { display: flex; align-items: center; gap: 8px; color: var(--brand); font-size: 14px; font-weight: 800; letter-spacing: -.02em; }
+.cross-reward-gift { display: inline-grid; place-items: center; width: 26px; height: 26px; color: var(--brand); }
+.cross-reward-gift svg { width: 21px; height: 21px; }
+.cross-reward-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.cross-reward-copy { min-width: 0; }
+.cross-reward-copy h3 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 800; line-height: 1.42; letter-spacing: -.04em; word-break: keep-all; }
+.cross-reward-status { display: flex; align-items: flex-start; gap: 7px; margin: 0; padding: 10px 12px; border-radius: 12px; background: #f2f6fd; color: #3a5680; font-size: 12px; line-height: 1.55; word-break: keep-all; }
+.cross-reward-status svg { width: 15px; height: 15px; margin-top: 2px; flex: 0 0 auto; color: var(--brand); }
+.cross-reward-owned { margin: 0; }
+.cross-reward-cta { width: 100%; min-height: 54px; border-radius: 14px; background: var(--brand); color: #ffffff; font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 12px 22px rgba(0, 70, 199, .24); white-space: normal; }
+.cross-reward-cta:disabled { background: #dce3ef; color: #78849a; box-shadow: none; }
+.cross-club-note { margin: 0; padding: 2px 18px 18px; text-align: center; font-size: 11.5px; line-height: 1.55; word-break: keep-all; }
+
+/* 티켓형 쿠폰 배지 */
+.cross-ticket { display: grid; justify-items: center; min-width: 100px; border-radius: 12px; background: #ffffff; box-shadow: 0 12px 24px rgba(0, 45, 130, .16), inset 0 0 0 1px #dbe6fb; overflow: hidden; }
+.cross-ticket-head { display: block; width: 100%; padding: 7px 8px; border-bottom: 1px dashed #c9dbfa; background: var(--brand); color: #ffffff; font-size: 10px; font-weight: 800; letter-spacing: .18em; text-align: center; }
+.cross-ticket-body { display: grid; justify-items: center; gap: 1px; padding: 11px 10px 13px; }
+.cross-ticket-body strong { color: var(--brand); font-size: 20px; font-weight: 800; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cross-ticket-body em { color: #5c6c8c; font-size: 11.5px; font-style: normal; font-weight: 700; }
+
+/* ── 점주 POS · 크로스 쿠폰 참여 매장 ─────────────────────────────────── */
+.cross-club-strip { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 4px 2px; padding: 16px 10px; border-radius: 18px; background: linear-gradient(180deg, #f4f8ff 0%, #edf3ff 100%); }
+.cross-club-strip .cross-club-shop { min-width: 62px; }
+.cross-club-strip .cross-club-shop-icon { width: 52px; height: 52px; background: #ffffff; box-shadow: 0 4px 10px rgba(0, 45, 130, .07); }
+.cross-club-strip .cross-club-shop-icon svg { width: 22px; height: 22px; }
+.cross-club-strip .cross-club-check { width: 17px; height: 17px; }
+.cross-club-strip .cross-club-check svg { width: 9px; height: 9px; }
+.cross-club-strip .cross-club-link { width: 14px; margin-top: 23px; }
+.cross-club-strip .cross-club-shop.off .cross-club-shop-icon { background: #f1f4f9; color: #9aa6bb; box-shadow: none; }
+.cross-club-strip .cross-club-shop.off b { color: #8d98ab; }
+.cross-club-strip .cross-club-shop.ours .cross-club-shop-icon { background: var(--brand-light); box-shadow: inset 0 0 0 2px var(--brand); }
+.gcare-partner { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 14px; border: 1px solid #e6ecf7; border-radius: 16px; background: #f8fbff; }
+.gcare-partner p { margin: 0; color: var(--brand-deep); font-size: 12.5px; line-height: 1.65; word-break: keep-all; }
+.gcare-partner .cross-ticket { min-width: 92px; }
+.gcare-partner .cross-ticket-body strong { font-size: 17px; }
+
+/* ── 넓은 POS 화면: 통계와 미리보기를 나란히 ─────────────────────────── */
+@media (min-width: 860px) {
+  .pos-golden .gcare-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "top top" "lead lead" "main preview" "targets targets"; align-items: start; }
+  .pos-golden .gcare-top { grid-area: top; }
+  .pos-golden .gcare-lead { grid-area: lead; }
+  .pos-golden .gcare-main { grid-area: main; }
+  .pos-golden .gcare-preview { grid-area: preview; }
+  .pos-golden .golden-targets { grid-area: targets; }
+  .pos-cross .gcare-card { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); grid-template-areas: "top top" "lead lead" "main partner"; align-items: start; }
+  .pos-cross .gcare-top { grid-area: top; }
+  .pos-cross .gcare-lead { grid-area: lead; }
+  .pos-cross .gcare-main { grid-area: main; }
+  .pos-cross .cross-club-strip { width: fit-content; margin-inline: auto; padding: 18px 30px; }
+  .pos-cross .gcare-partner { grid-area: partner; align-self: center; }
+}
+
+/* ── 좁은 화면 ───────────────────────────────────────────────────────── */
+@media (max-width: 420px) {
+  .gcare-card { padding: 20px 16px; border-radius: 20px; }
+  .gcare-title { font-size: 21px; }
+  .switch > span { width: 58px; height: 34px; }
+  .switch > span::after { width: 26px; height: 26px; }
+  .switch.on > span::after { transform: translateX(24px); }
+  .gcare-stats { padding: 16px 14px; }
+  .gcare-spark { width: 78px; height: 36px; }
+  .gcare-metrics strong { font-size: 20px; }
+  .gcare-metric-hero strong { font-size: 22px; }
+  .gcare-preview { padding: 16px 14px; }
+  .gcare-preview-body { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; }
+  .gcare-preview-art { width: 88px; height: 88px; }
+  .gcare-preview-message { font-size: 16px; }
+  .golden-care-banner { padding: 16px 16px 14px; }
+  .golden-care-head h2 { font-size: 16px; }
+  .golden-care-body { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
+  .golden-care-art { width: 92px; height: 92px; }
   .golden-care-message { font-size: 16px; }
-  .golden-target { flex-wrap: wrap; }
-  .golden-target-actions { width: 100%; justify-content: flex-end; }
+  .cross-club-hero { grid-template-columns: minmax(0, 1fr) 96px; padding: 22px 18px 38px; }
+  .cross-club-card, .cross-reward { margin-inline: 10px; padding-inline: 14px; }
+  .cross-reward-copy h3 { font-size: 16px; }
+  .cross-ticket { min-width: 90px; }
+  .cross-ticket-body strong { font-size: 18px; }
+  .gcare-metrics.four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
+  .gcare-partner .cross-ticket { min-width: 82px; }
+  .gcare-partner .cross-ticket-body strong { font-size: 15px; }
+  .gcare-partner p { font-size: 12px; }
+}
+
+@media (max-width: 360px) {
+  .cross-club-hero { grid-template-columns: minmax(0, 1fr) 84px; padding-inline: 16px; }
+  .cross-club-hero h2 { font-size: 21px; }
+  .cross-club-shop { min-width: 62px; }
+  .cross-club-shop-icon { width: 56px; height: 56px; }
+  .cross-club-link { margin-top: 25px; width: 10px; }
+  .golden-care-body { grid-template-columns: 80px minmax(0, 1fr); }
+  .golden-care-art { width: 80px; height: 80px; }
+  .gcare-preview-body { grid-template-columns: 78px minmax(0, 1fr); }
+  .gcare-preview-art { width: 78px; height: 78px; }
+  .gcare-preview-message { font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch > span, .switch > span::after { transition: none; }
 }

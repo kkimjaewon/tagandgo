@@ -1,7 +1,7 @@
 import { shops, orderCancelReasons } from "./core.mjs";
 import { campaignTypes } from "./campaigns.mjs";
 import { rankStampBooks, filterBenefits, selectHomeDeals } from "./customer.mjs";
-import { autoDealNames, autoDealRewards, autoDealConditions, prepaidTitle } from "./merchant-tools.mjs";
+import { autoDealNames, autoDealRewards, autoDealConditions, prepaidTitle, goldenCareMessage } from "./merchant-tools.mjs";
 
 const paths = {
   mark: '<path d="M4 9h13v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6zm13 1h2a2 2 0 0 1 0 4h-2M4 22h14M9 3c-2 1-2 3 0 4m4-5c-2 1-2 3 0 4"/>',
@@ -23,8 +23,63 @@ const paths = {
   tag: '<path d="M7 5h8l5 5-9 9-7-7z"/><circle cx="10" cy="9" r="1"/><path d="M17 3a5 5 0 0 1 4 4"/>',
   note: '<path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6"/>',
   lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  bread: '<path d="M4.4 13.4c0-3.1 3.4-5.4 7.6-5.4s7.6 2.3 7.6 5.4c0 2.4-3 4-7.6 4s-7.6-1.6-7.6-4Z"/><path d="M8 10.3c.9 1 1.4 2.1 1.5 3.4m2.5-4c.5 1.4.6 2.8.4 4.2m2.9-3.6c-.8 1-1.3 2.1-1.4 3.4"/>',
+  bean: '<ellipse cx="12" cy="12" rx="6" ry="8.4" transform="rotate(36 12 12)"/><path d="M8.4 8.2c2.6 2 4.2 5.2 4.6 9.6"/>',
+  gift: '<rect x="3.5" y="9" width="17" height="11.5" rx="2.2"/><path d="M2.5 9.2h19M12 9.2v11.3"/><path d="M12 9.1C10.6 6.3 8.8 5.2 7.6 5.7c-1.6.7-1.4 2.9.7 3.4M12 9.1c1.4-2.8 3.2-3.9 4.4-3.4 1.6.7 1.4 2.9-.7 3.4"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2M12 7.9h.01"/>',
 };
 export const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + paths[name] + '</svg>';
+// 시안용 인라인 일러스트: 아이스 라떼 컵 (원형 배경 위에 얹어 씁니다)
+const latteArt = (id = "latte") => `<svg class="art-latte" viewBox="0 0 100 100" role="img" aria-label="아이스 라떼 한 잔" focusable="false">
+  <defs>
+    <linearGradient id="taggo-${id}-latte" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f3411"/><stop offset=".3" stop-color="#a55f2c"/><stop offset=".52" stop-color="#d79f6e"/><stop offset=".74" stop-color="#f2dfc6"/><stop offset="1" stop-color="#fbf4e9"/></linearGradient>
+    <clipPath id="taggo-${id}-cup"><path d="M17 25h66l-7.4 65.6a9 9 0 0 1-9 8H33.4a9 9 0 0 1-9-8Z"/></clipPath>
+  </defs>
+  <ellipse cx="50" cy="97" rx="23" ry="3.4" fill="#0046c7" opacity=".10"/>
+  <path d="M68 2 60.5 31" stroke="#0d5ad8" stroke-width="7.5" stroke-linecap="round"/>
+  <path d="M68 2 60.5 31" stroke="#ffffff" stroke-opacity=".38" stroke-width="2" stroke-linecap="round"/>
+  <g clip-path="url(#taggo-${id}-cup)">
+    <rect x="15" y="24" width="70" height="80" fill="url(#taggo-${id}-latte)"/>
+    <rect x="27" y="33" width="14" height="14" rx="4" fill="#ffffff" opacity=".40" transform="rotate(-16 34 40)"/>
+    <rect x="50" y="29" width="13" height="13" rx="4" fill="#ffffff" opacity=".32" transform="rotate(18 56 35)"/>
+    <rect x="55" y="49" width="12" height="12" rx="3.5" fill="#ffffff" opacity=".22" transform="rotate(8 61 55)"/>
+    <path d="M18 78c9 5 15-3 23 1s13 6 19 1 10 0 13 3v17H18Z" fill="#fdf8f0" opacity=".45"/>
+    <rect x="22" y="31" width="6" height="60" rx="3" fill="#ffffff" opacity=".28"/>
+    <rect x="80" y="31" width="3.5" height="60" rx="1.75" fill="#ffffff" opacity=".16"/>
+    <path d="M60.5 23 55 52" stroke="#0d5ad8" stroke-width="7" stroke-linecap="round" opacity=".92"/>
+    <path d="M60.5 23 55 52" stroke="#ffffff" stroke-opacity=".3" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <path d="M17 25h66l-7.4 65.6a9 9 0 0 1-9 8H33.4a9 9 0 0 1-9-8Z" fill="none" stroke="#ffffff" stroke-opacity=".92" stroke-width="2.4"/>
+  <ellipse cx="50" cy="25" rx="33" ry="6" fill="#8a4a22"/>
+  <ellipse cx="50" cy="25" rx="33" ry="6" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+</svg>`;
+
+// 시안용 인라인 일러스트: 파란 NFC 키링
+const nfcKeyringArt = (id = "nfc") => `<svg class="art-nfc" viewBox="0 0 132 176" role="img" aria-label="NFC 키링" focusable="false">
+  <defs>
+    <linearGradient id="taggo-${id}-fob" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#4b8cff"/><stop offset=".42" stop-color="#0a52e0"/><stop offset="1" stop-color="#022f92"/></linearGradient>
+    <linearGradient id="taggo-${id}-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7fafd"/><stop offset=".34" stop-color="#a9b4c3"/><stop offset=".62" stop-color="#eef2f8"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+    <radialGradient id="taggo-${id}-glow" cx=".5" cy=".5" r=".5"><stop offset=".42" stop-color="#ffffff" stop-opacity=".20"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="66" cy="80" r="64" fill="url(#taggo-${id}-glow)"/>
+  <circle cx="66" cy="30" r="19" fill="none" stroke="url(#taggo-${id}-ring)" stroke-width="8"/>
+  <path d="M66 48v12" stroke="#8f99a7" stroke-width="6" stroke-linecap="round"/>
+  <path d="M66 56c-21 0-36 12-36 29v62c0 13 16 22 36 22s36-9 36-22V85c0-17-15-29-36-29Z" fill="url(#taggo-${id}-fob)"/>
+  <path d="M66 56c-21 0-36 12-36 29v62c0 13 16 22 36 22s36-9 36-22V85c0-17-15-29-36-29Z" fill="none" stroke="#7fb0ff" stroke-opacity=".55" stroke-width="1.6"/>
+  <rect x="44" y="82" width="34" height="27" rx="6" fill="#ffffff"/>
+  <text x="61" y="102" font-family="Pretendard, system-ui, sans-serif" font-size="19" font-weight="800" fill="#0a52e0" text-anchor="middle">N</text>
+  <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".95"><path d="M86 89a11 11 0 0 1 0 14"/><path d="M93 84a19 19 0 0 1 0 24"/></g>
+  <text x="66" y="138" font-family="Pretendard, system-ui, sans-serif" font-size="13" font-weight="800" fill="#ffffff" text-anchor="middle" letter-spacing=".04em">Tag&amp;Go</text>
+</svg>`;
+
+// 시안용 인라인 일러스트: 깔끔한 상승 라인
+const sparklineArt = (id = "spark") => `<svg class="gcare-spark" viewBox="0 0 96 44" aria-hidden="true" focusable="false">
+  <defs><linearGradient id="taggo-${id}-spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0046c7" stop-opacity=".24"/><stop offset="1" stop-color="#0046c7" stop-opacity="0"/></linearGradient></defs>
+  <path d="M3 35 19 29 33 32 48 21 63 24 78 11 90 4V44H3Z" fill="url(#taggo-${id}-spark)"/>
+  <path d="M3 35 19 29 33 32 48 21 63 24 78 11 90 4" fill="none" stroke="#0046c7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="90" cy="4" r="3.1" fill="#0046c7" stroke="#ffffff" stroke-width="1.6"/>
+</svg>`;
+
 export const html = value => String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const dateLabel = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
 const dateTime = new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -285,13 +340,18 @@ function goldenCareBanner(state) {
   const item = (state.profile?.goldenCare ?? [])[0];
   if (!item) return "";
   const cafe = shopById(item.shop);
+  const shopName = cafe?.name ?? item.shopName;
   return `<section class="golden-care-banner" aria-label="48시간 골든타임 케어">
-    <div class="golden-care-head"><span class="golden-care-icon">${icon("clock")}</span><div><p class="eyebrow">GOLDEN TIME CARE</p><h2>48시간 첫 방문 골든타임</h2></div><span class="pill warn">${item.hoursLeft}시간 남음</span></div>
-    <p class="golden-care-shop">${html(cafe?.name ?? item.shopName)} · ${html(item.area ?? cafe?.area ?? "")}</p>
-    <p class="golden-care-message">${html(item.message)}</p>
-    ${item.coupon
-      ? `<div class="golden-care-actions"><span class="pill green">쿠폰함에 담김</span>${button("쿠폰함에서 사용 " + icon("arrow"), "shop-wallet", "golden-care-cta", 'data-id="' + html(item.shop) + '"')}</div><p class="small muted">첫 방문 후 48시간 안에만 쓸 수 있어요.</p>`
-      : `<div class="golden-care-actions">${button("골든타임 쿠폰 받기 " + icon("arrow"), "claim-golden", "golden-care-cta", 'data-id="' + html(item.shop) + '"')}</div><p class="small muted">받은 쿠폰은 오늘 두 번째 방문 때 매장 카운터에서 사용해요.</p>`}
+    <div class="golden-care-head"><span class="golden-care-icon">${icon("clock")}</span><div><p class="eyebrow">골든타임 케어</p><h2>48시간 첫 방문 골든타임</h2></div><span class="pill warn">${item.hoursLeft}시간 남음</span></div>
+    <div class="golden-care-body">
+      <span class="golden-care-art" aria-hidden="true">${latteArt("customer")}</span>
+      <div class="golden-care-copy"><p class="golden-care-shop">${html(shopName)} · ${html(item.area ?? cafe?.area ?? "")}</p><p class="golden-care-message">${html(item.message)}</p></div>
+    </div>
+    ${item.coupon ? '<p class="golden-care-status"><span class="pill green">쿠폰함에 담김</span></p>' : ""}
+    <div class="golden-care-actions">${item.coupon
+      ? button(icon("ticket") + " 쿠폰함에서 사용 " + icon("arrow"), "shop-wallet", "golden-care-cta", 'data-id="' + html(item.shop) + '"')
+      : button(icon("bell") + " 골든타임 쿠폰 받기 " + icon("arrow"), "claim-golden", "golden-care-cta", 'data-id="' + html(item.shop) + '"')}</div>
+    <p class="golden-care-note">${item.coupon ? "첫 방문 후 48시간 안에만 쓸 수 있어요." : "받은 쿠폰은 오늘 두 번째 방문 때 매장 카운터에서 사용해요."}</p>
   </section>`;
 }
 
@@ -300,19 +360,40 @@ function crossClubSection(state) {
   const club = state.profile?.crossClub;
   if (!club) return "";
   const owned = club.coupon;
+  const status = owned ? "쿠폰함에서 바로 사용할 수 있어요."
+    : club.eligible ? "스탬프 적립 조건을 채웠어요. 지금 쿠폰을 받아 두세요."
+    : html(club.fromName) + "에서 스탬프 1개를 적립하면 받을 수 있어요.";
+  const action = owned
+    ? button(icon("ticket") + " 쿠폰함에서 사용 " + icon("arrow"), "shop-wallet", "cross-reward-cta", 'data-id="' + html(owned.shop) + '"')
+    : club.eligible
+      ? button(icon("mark") + " 크로스 쿠폰 받기 " + icon("arrow"), "claim-cross", "cross-reward-cta", 'data-id="' + html(club.from) + '"')
+      : button(icon("mark") + " 스탬프 적립하고 받기", "claim-cross", "cross-reward-cta", 'data-id="' + html(club.from) + '" disabled');
+  const art = ["mark", "bread", "bean"];
   return `<section class="cross-club" aria-label="동네 카페 연합 크로스 쿠폰">
-    <div class="cross-club-hero"><p class="eyebrow">NEIGHBORHOOD CLUB</p><h2>동네 카페 연합<br>크로스 쿠폰</h2>
-      <p class="cross-club-lead">${club.shops.length}개 가게를 연결하고 더 많은 혜택을 받으세요!</p>
-      <span class="cross-club-chip">${icon("tag")} Tag&amp;Go 연결됨 · ${club.shops.length}곳</span></div>
-    <div class="cross-club-shops">${club.shops.map(cafe => `<div class="cross-club-shop${cafe.id === club.from ? " current" : ""}"><span class="cross-club-shop-icon ${html(cafe.tone)}">${icon(cafe.id === club.from ? "mark" : "ticket")}</span><b>${html(cafe.name)}</b><small>${html(cafe.area)}</small>${cafe.id === club.from ? "<em>최근 적립</em>" : ""}</div>`).join('<span class="cross-club-link" aria-hidden="true"></span>')}</div>
-    <article class="cross-reward"><div class="cross-reward-copy"><p class="eyebrow">오늘의 리워드</p><h3>${html(club.fromName)} 스탬프 적립하고<br>${html(club.toName)} ${won(club.discount)} 할인 쿠폰 받기</h3>
-      <p class="small muted">${owned ? "쿠폰함에서 바로 사용할 수 있어요." : club.eligible ? "스탬프 적립 조건을 채웠어요. 지금 쿠폰을 받아 두세요." : html(club.fromName) + "에서 스탬프 1개를 적립하면 받을 수 있어요."}</p>
-      <div class="cross-reward-actions">${owned
-        ? '<span class="pill green">쿠폰함에 있음</span>' + button("쿠폰함에서 사용 " + icon("arrow"), "shop-wallet", "text", 'data-id="' + html(owned.shop) + '"')
-        : club.eligible ? button("크로스 쿠폰 받기 " + icon("arrow"), "claim-cross", "cross-reward-cta", 'data-id="' + html(club.from) + '"')
-        : button("스탬프 적립하면 받을 수 있어요", "claim-cross", "cross-reward-cta", 'data-id="' + html(club.from) + '" disabled')}</div></div>
-      <div class="cross-coupon" aria-hidden="true"><span>COUPON</span><strong>${won(club.discount)}</strong><em>할인</em></div></article>
-    <p class="small muted cross-club-note">연결된 동네 가게에서 스탬프를 적립하면 옆 가게 할인 쿠폰이 발급돼요 · 매장 카운터에서 1회 사용</p></section>`;
+    <div class="cross-club-hero">
+      <div class="cross-club-hero-copy">
+        <p class="eyebrow">NEIGHBORHOOD CLUB</p>
+        <h2>동네 카페 연합<br>크로스 쿠폰</h2>
+        <p class="cross-club-lead">${club.shops.length}개 가게를 연결하고<br>더 많은 혜택을 받으세요!</p>
+      </div>
+      <div class="cross-club-hero-art" aria-hidden="true">${nfcKeyringArt("customer")}<span class="cross-club-chip"><i></i>NFC 연결됨</span></div>
+    </div>
+    <div class="cross-club-card">
+      <h3 class="cross-club-card-title">연결된 동네 가게</h3>
+      <div class="cross-club-shops">${club.shops.map((cafe, index) => `<div class="cross-club-shop${cafe.id === club.from ? " current" : ""}"><span class="cross-club-shop-icon">${icon(art[index % art.length])}<i class="cross-club-check">${icon("check")}</i></span><b>${html(cafe.name)}</b><small>${html(cafe.area)}</small>${cafe.id === club.from ? "<em>최근 적립</em>" : ""}</div>`).join('<span class="cross-club-link" aria-hidden="true"></span>')}</div>
+    </div>
+    <article class="cross-reward">
+      <div class="cross-reward-head"><span class="cross-reward-gift">${icon("gift")}</span>오늘의 리워드</div>
+      <div class="cross-reward-body">
+        <div class="cross-reward-copy"><h3>${html(club.fromName)} 스탬프 적립하고<br>${html(club.toName)} ${won(club.discount)} 할인 쿠폰 받기</h3></div>
+        <div class="cross-ticket" aria-hidden="true"><span class="cross-ticket-head">COUPON</span><span class="cross-ticket-body"><strong>${won(club.discount)}</strong><em>할인</em></span></div>
+      </div>
+      <p class="cross-reward-status">${icon("info")}<span>${status}</span></p>
+      ${owned ? '<p class="cross-reward-owned"><span class="pill green">쿠폰함에 있음</span></p>' : ""}
+      ${action}
+    </article>
+    <p class="small muted cross-club-note">연결된 동네 가게에서 스탬프를 적립하면 옆 가게 할인 쿠폰이 발급돼요 · 매장 카운터에서 1회 사용</p>
+  </section>`;
 }
 
 function home(state) {
@@ -594,17 +675,60 @@ function posReportPanel(state) {
 
 const toggleSwitch = (action, on, label, attrs = "") => `<button type="button" class="switch ${on ? "on" : ""}" data-action="${action}" data-change="${!on}" aria-pressed="${on}" aria-label="${label} ${on ? "끄기" : "켜기"}" ${attrs}><span aria-hidden="true"></span><b>${on ? "ON" : "OFF"}</b></button>`;
 
+// 미리보기 문구의 두 번째 문장(혜택 부분)을 로열 블루로 강조한다.
+const goldenPreviewMessage = message => {
+  const text = String(message ?? "");
+  const index = text.indexOf(", ");
+  if (index < 0) return "<strong>" + html(text) + "</strong>";
+  return html(text.slice(0, index + 1)) + "<br><strong>" + html(text.slice(index + 2)) + "</strong>";
+};
+
 function posGoldenPanel(state) {
   const golden = state.overview?.goldenCare;
   if (!golden) return "";
   const on = golden.enabled;
+  const cafe = shopById(state.staff?.shop);
+  const sendable = golden.targets.filter(row => row.consent && !row.coupon && !row.usedAt);
+  const preview = sendable[0] ?? golden.targets.find(row => row.consent) ?? golden.targets[0];
+  const canSend = on && Boolean(preview) && sendable.includes(preview);
+  // 미리보기는 실제로 보낼 고객의 문구를 서버와 같은 규칙으로 계산해 보여 준다.
+  const message = preview && cafe ? goldenCareMessage(cafe, golden.reward, preview.firstAt, Date.now()) : golden.message;
+  const note = !on ? "스위치를 켜면 알림을 보낼 수 있어요."
+    : !preview ? "지금은 첫 방문 후 48시간 안에 있는 고객이 없어요."
+    : !canSend ? html(preview.name) + "님은 이미 알림을 받았어요. 새 첫 방문 고객이 생기면 바로 보낼 수 있어요."
+    : "실제 고객 앱에 표시되는 메시지예요.";
   return `<section class="section pos-golden" aria-label="48시간 첫 방문 골든타임 케어">
-    <div class="section-title"><div><p class="eyebrow">GOLDEN TIME CARE</p><h2>48시간 첫 방문 골든타임 케어</h2></div>${toggleSwitch("golden-toggle", on, "48시간 첫 방문 골든타임 케어")}</div>
-    <p class="small muted">첫 방문 후 48시간 안에 다시 오도록 두 번째 방문 혜택을 앱으로 보내요. 문자·발송 비용은 0원이에요.</p>
-    <div class="golden-preview"><div class="golden-preview-head"><span class="golden-preview-icon">${icon("bell")}</span><b>고객 알림 미리보기</b><span class="pill ${on ? "green" : ""}">${on ? "켜짐" : "꺼짐"}</span></div><p class="golden-preview-message">${html(golden.message)}</p><p class="small muted">실제 손님 앱에 표시되는 메시지예요.</p></div>
-    <div class="golden-rewards" role="group" aria-label="골든타임 혜택">${golden.rewards.map(reward => button(reward.label, "golden-reward", golden.reward === reward.key ? "selected" : "", 'data-value="' + reward.key + '" aria-pressed="' + (golden.reward === reward.key) + '"')).join("")}</div>
-    <div class="pos-prepaid-metrics"><div><small>대상 고객</small><strong>${golden.targetCount}<i>명</i></strong></div><div><small>보낸 쿠폰</small><strong>${golden.issued}<i>장</i></strong></div><div><small>사용</small><strong>${golden.used}<i>건</i></strong></div><div><small>오늘 발급</small><strong>${golden.issuedToday}<i>장</i></strong></div></div>
-    ${golden.targets.length ? '<div class="golden-targets">' + golden.targets.map(row => `<div class="golden-target"><div><b>${html(row.name)}</b><small>${row.hoursLeft}시간 남음 · 앱 내 혜택 ${row.consent ? "수신 동의" : "미동의"}</small></div><div class="golden-target-actions">${row.coupon ? '<span class="pill green">발급 완료</span>' : row.usedAt ? '<span class="pill">사용 완료</span>' : button(row.consent ? "쿠폰 보내기" : "동의 필요", "golden-issue", "secondary", 'data-id="' + html(row.code) + '"' + (row.consent && on ? "" : " disabled") + ' aria-label="' + html(row.name) + ' 골든타임 쿠폰 보내기"')}</div></div>`).join("") + "</div>" : '<p class="small muted">지금은 첫 방문 후 48시간 안에 있는 고객이 없어요. 켜 두면 새 첫 방문 고객이 자동으로 올라와요.</p>'}
+    <article class="gcare-card">
+      <div class="gcare-top">
+        <div class="gcare-copy"><p class="gcare-eyebrow">골든타임 케어</p><h2 class="gcare-title">48시간 첫 방문 골든타임 케어&nbsp;<b class="gcare-state">${on ? "ON" : "OFF"}</b></h2></div>
+        ${toggleSwitch("golden-toggle", on, "48시간 첫 방문 골든타임 케어")}
+      </div>
+      <p class="gcare-lead">첫 방문 후 48시간 안에 다시 오도록 두 번째 방문 혜택을 앱으로 보내요. 문자·발송 비용은 0원이에요.</p>
+      <div class="gcare-main">
+        <div class="gcare-stats">
+          <div class="gcare-stats-head"><p>이번 골든타임 케어 현황</p>${sparklineArt("golden")}</div>
+          <div class="gcare-metrics">
+            <div><small>대상 고객</small><strong>${golden.targetCount}<i>명</i></strong></div>
+            <div><small>보낸 쿠폰</small><strong>${golden.issued}<i>장</i></strong></div>
+            <div class="gcare-metric-hero"><small>사용</small><strong>${golden.used}<i>건</i></strong></div>
+          </div>
+        </div>
+        <div class="gcare-rewards" role="group" aria-label="골든타임 혜택">${golden.rewards.map(reward => button(reward.label, "golden-reward", golden.reward === reward.key ? "selected" : "", 'data-value="' + reward.key + '" aria-pressed="' + (golden.reward === reward.key) + '"')).join("")}</div>
+      </div>
+      <div class="gcare-preview">
+        <div class="gcare-preview-head"><span class="gcare-bell">${icon("bell")}</span><b>고객 알림 미리보기</b><span class="gcare-preview-state">${on ? (canSend ? "발송 대기" : "확인") : "꺼짐"}</span></div>
+        <div class="gcare-preview-body">
+          <span class="gcare-preview-art" aria-hidden="true">${latteArt("golden")}</span>
+          <div class="gcare-preview-text">
+            <p class="gcare-preview-to">${preview ? "받는 고객 · <b>" + html(preview.name) + "</b> · " + preview.hoursLeft + "시간 남음" : "받는 고객 없음"}</p>
+            <p class="gcare-preview-message">${goldenPreviewMessage(message)}</p>
+          </div>
+        </div>
+        ${button(icon("bell") + " 알림 보내기", "golden-issue", "gcare-preview-cta", canSend ? 'data-id="' + html(preview.code) + '"' : "disabled")}
+        <p class="gcare-preview-note">${note}</p>
+      </div>
+      ${golden.targets.length ? '<div class="golden-targets">' + golden.targets.map(row => `<div class="golden-target"><div><b>${html(row.name)}</b><small>${row.hoursLeft}시간 남음 · 앱 내 혜택 ${row.consent ? "수신 동의" : "미동의"}</small></div><div class="golden-target-actions">${row.coupon ? '<span class="pill green">발급 완료</span>' : row.usedAt ? '<span class="pill">사용 완료</span>' : button(row.consent ? "쿠폰 보내기" : "동의 필요", "golden-issue", "secondary", 'data-id="' + html(row.code) + '"' + (row.consent && on ? "" : " disabled") + ' aria-label="' + html(row.name) + ' 골든타임 쿠폰 보내기"')}</div></div>`).join("") + "</div>" : '<p class="small muted">지금은 첫 방문 후 48시간 안에 있는 고객이 없어요. 켜 두면 새 첫 방문 고객이 자동으로 올라와요.</p>'}
+    </article>
   </section>`;
 }
 
@@ -612,12 +736,28 @@ function posCrossPanel(state) {
   const cross = state.overview?.crossClub;
   if (!cross) return "";
   const on = cross.enabled;
+  const art = ["mark", "bread", "bean"];
   return `<section class="section pos-cross" aria-label="동네 카페 연합 크로스 쿠폰">
-    <div class="section-title"><div><p class="eyebrow">NEIGHBORHOOD CLUB</p><h2>동네 카페 연합 크로스 쿠폰</h2></div>${toggleSwitch("cross-toggle", on, "동네 카페 연합 크로스 쿠폰 참여")}</div>
-    <p class="small muted">우리 매장에서 스탬프를 적립한 고객에게 제휴 매장 ${won(cross.discount)} 할인 쿠폰을 이어 줘요. 참여 매장끼리만 발급되고, 우리 매장 적립·쿠폰 사용은 그대로예요.</p>
-    <div class="cross-club-strip">${cross.shops.map(cafe => `<span class="cross-club-pill${cafe.enabled ? " on" : ""}${cafe.ours ? " ours" : ""}">${icon("ticket")}${html(cafe.name)}${cafe.ours ? " · 우리 매장" : ""}</span>`).join("")}</div>
-    <div class="pos-prepaid-metrics"><div><small>보낸 쿠폰</small><strong>${cross.issued}<i>장</i></strong></div><div><small>오늘 발급</small><strong>${cross.issuedToday}<i>장</i></strong></div><div><small>우리 매장 사용</small><strong>${cross.used}<i>건</i></strong></div><div><small>오늘 사용</small><strong>${cross.usedToday}<i>건</i></strong></div></div>
-    <p class="small muted">${cross.partner ? html(cross.partner.name) + "(" + html(cross.partner.area) + ")와 이어져 있어요." : "다른 매장이 참여를 켜면 이어집니다."} 손님 홈의 <b>동네 카페 연합 크로스 쿠폰</b> 카드에서 바로 받아요.</p>
+    <article class="gcare-card">
+      <div class="gcare-top">
+        <div class="gcare-copy"><p class="gcare-eyebrow">동네 카페 연합</p><h2 class="gcare-title">동네 카페 연합 크로스 쿠폰&nbsp;<b class="gcare-state">${on ? "ON" : "OFF"}</b></h2></div>
+        ${toggleSwitch("cross-toggle", on, "동네 카페 연합 크로스 쿠폰 참여")}
+      </div>
+      <p class="gcare-lead">우리 매장에서 스탬프를 적립한 고객에게 제휴 매장 ${won(cross.discount)} 할인 쿠폰을 이어 줘요. 참여 매장끼리만 발급되고, 우리 매장 적립·쿠폰 사용은 그대로예요.</p>
+      <div class="gcare-main">
+        <div class="cross-club-strip" aria-label="연합 참여 매장">${cross.shops.map((cafe, index) => `<div class="cross-club-shop${cafe.enabled ? "" : " off"}${cafe.ours ? " ours" : ""}"><span class="cross-club-shop-icon">${icon(art[index % art.length])}${cafe.enabled ? '<i class="cross-club-check">' + icon("check") + "</i>" : ""}</span><b>${html(cafe.name)}</b><small>${html(cafe.area)}</small><em>${cafe.ours ? "우리 매장" : cafe.enabled ? "참여 중" : "미참여"}</em></div>`).join('<span class="cross-club-link" aria-hidden="true"></span>')}</div>
+        <div class="gcare-stats">
+          <div class="gcare-stats-head"><p>크로스 쿠폰 발급 현황</p>${sparklineArt("cross")}</div>
+          <div class="gcare-metrics four">
+            <div><small>보낸 쿠폰</small><strong>${cross.issued}<i>장</i></strong></div>
+            <div><small>오늘 발급</small><strong>${cross.issuedToday}<i>장</i></strong></div>
+            <div><small>우리 매장 사용</small><strong>${cross.used}<i>건</i></strong></div>
+            <div class="gcare-metric-hero"><small>오늘 사용</small><strong>${cross.usedToday}<i>건</i></strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="gcare-partner"><span class="cross-ticket" aria-hidden="true"><span class="cross-ticket-head">COUPON</span><span class="cross-ticket-body"><strong>${won(cross.discount)}</strong><em>할인</em></span></span><p>${cross.partner ? html(cross.partner.name) + "(" + html(cross.partner.area) + ") 매장과 이어져 있어요." : "다른 매장이 참여를 켜면 이어집니다."} 손님 홈의 <b>동네 카페 연합 크로스 쿠폰</b> 카드에서 바로 받아요.</p></div>
+    </article>
   </section>`;
 }
 
