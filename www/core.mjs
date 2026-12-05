@@ -1,6 +1,6 @@
 import { campaignFeed, manageCampaign, claimCampaign, redeemCampaign, seedDemoCampaigns } from "./campaigns.mjs";
 import { heldCouponOrder, quotePickupOrder } from "./checkout.mjs";
-import { retentionOverview, startRetentionTrial, setStoreConsent } from "./retention.mjs";
+import { retentionOverview, retentionRoi, retentionMonthKey, startRetentionTrial, setStoreConsent } from "./retention.mjs";
 
 const sampleShops = [
   { id: "pando", name: "팬도로시", area: "한양대 앞", goal: 8, reward: "아메리카노 1잔", tone: "peach", initials: "P", hours: "09:00–21:00", menu: [["아메리카노", 3000], ["카페라떼", 3800], ["바닐라라떼", 4200]] },
@@ -319,6 +319,7 @@ function counterSummary(state, shopId) {
   return {
     campaigns: manageCampaign(state, getShop(shopId), "list", {}),
     retention: retentionOverview(state, shopId, now),
+    roi: retentionRoi(state, shopId, now),
     orders: Object.values(state.orders ?? {}).filter(order => order.shop === shopId && !["pickedUp", "cancelled"].includes(order.status))
       .map(order => ({ ...orderDetails(order), name: order.name })),
     sales: transactions.slice(0, 12).map(([id, transaction], index) => ({
@@ -516,6 +517,92 @@ export function seedDemoRetention(state) {
       member.activity.unshift({ shop: shop.id, source: "nfc", type: "stamp", time, qty: 1 });
     }
   }
+}
+
+// 체험 모드 점주 POS에서 이번 달 재방문 성과가 0원만 보이지 않도록 시연 사용 기록을 채운다.
+// 실제 서버·결제와 무관하며, 달이 바뀌면 그 달 기준으로 한 번 다시 만든다.
+export function seedDemoRoi(state, now = Date.now()) {
+  const shop = sampleShops[0];
+  const month = retentionMonthKey(now);
+  if (state.demoRoi?.month === month) return retentionRoi(state, shop.id, now);
+  clearDemoRoi(state);
+  state.retentionTrials ??= {};
+  // 시연용 점주 화면에서는 재방문 혜택을 이미 쓰고 있는 상태로 보여 준다. 실제 파일럿 시작·청구와는 별개다.
+  if (!(state.retentionTrials[shop.id]?.endsAt > now)) {
+    state.retentionTrials[shop.id] = { startedAt: now, endsAt: now + 60 * day, termsVersion: "pilot-v1" };
+  }
+  const start = kstMonthStart(now), end = now - 3600000;
+  const seeded = { month, campaigns: [], members: [], transactions: [] };
+  const groups = [
+    { segment: "lapsed", title: "오랜 단골, 다시 만난 커피", item: 2, discountAmount: 700, variableCost: 1300, prior: [42, 31],
+      names: ["시연 · 단골 서연", "시연 · 단골 도윤", "시연 · 단골 하린", "시연 · 단골 지후", "시연 · 단골 유나", "시연 · 단골 민재"],
+      purchases: [4200, 8400, 4200, 5600, 4200, 4200] },
+    { segment: "second", title: "두 번째 방문, 한 잔 더", item: 1, discountAmount: 500, variableCost: 1100, prior: [12],
+      names: ["시연 · 첫걸음 수아", "시연 · 첫걸음 은우", "시연 · 첫걸음 다온", "시연 · 첫걸음 시우"],
+      purchases: [3800, 3800, 7600, 3800] },
+  ];
+  for (const [groupIndex, group] of groups.entries()) {
+    const codes = group.names.map((name, index) => {
+      const account = createMember(state, name), member = state.members[account.token];
+      member.stamps[shop.id] = group.prior.length;
+      setStoreConsent(member, shop.id, { enabled: true }, now - 40 * day);
+      for (const [order, ago] of group.prior.entries()) {
+        const time = now - (ago + index) * day;
+        const key = "demo-roi:" + member.code + ":" + order;
+        state.transactions[key] = { member: member.code, shop: shop.id, source: "nfc", time, qty: 1, before: order, coupons: [] };
+        member.activity.unshift({ shop: shop.id, source: "nfc", type: "stamp", time, qty: 1 });
+        seeded.transactions.push(key);
+      }
+      seeded.members.push(member.code);
+      return member.code;
+    });
+    const campaign = manageCampaign(state, shop, "create", {
+      reference: newReference(), type: "return", segment: group.segment, title: group.title,
+      description: "체험 모드의 이번 달 재방문 성과를 보여 주는 시연 혜택입니다.",
+      item: group.item, discountAmount: group.discountAmount, minPurchase: shop.menu[group.item][1],
+      quantity: 20, budget: 40000, fee: 0, variableCost: group.variableCost, minContribution: 0,
+      startsAt: now - 45 * day, endsAt: now + 30 * day, weekdays: [], dailyLimit: 0,
+    }, now);
+    seeded.campaigns.push(campaign.id);
+    codes.forEach((code, index) => {
+      const member = memberForCode(state, code);
+      claimCampaign(state, member, shops, { id: campaign.id }, now - 40 * day);
+      const coupon = member.coupons.find(entry => entry.campaign === campaign.id && !entry.used);
+      const time = start + Math.floor(Math.max(0, end - start) * (index + 1) / (codes.length + 1));
+      redeemCampaign(state, member, shop, coupon, {
+        item: group.item, purchaseAmount: group.purchases[index], purchaseConfirmed: true,
+        receiptNumber: "DEMO-" + (groupIndex ? "S" : "L") + index + "-" + month.replace("-", ""),
+      }, "qr", time);
+      // 실제 QR 사용 처리와 같은 흔적을 남겨 쿠폰 사용 수·적립 내역이 시연 화면에서도 맞는다.
+      coupon.used = time;
+      coupon.savedAmount = coupon.discountAmount;
+      member.activity.unshift({ shop: shop.id, time, type: "coupon", value: coupon.discountAmount });
+      const stampKey = "demo-roi-stamp:" + campaign.id + ":" + index;
+      grant(state, member, shop, 1, stampKey, "campaign", time);
+      seeded.transactions.push(stampKey);
+    });
+  }
+  state.demoRoi = seeded;
+  return retentionRoi(state, shop.id, now);
+}
+
+function kstMonthStart(time) {
+  const local = new Date(time + 9 * 3600000);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - 9 * 3600000;
+}
+
+function clearDemoRoi(state) {
+  const demo = state.demoRoi;
+  if (!demo) return;
+  for (const campaignId of demo.campaigns ?? []) delete state.campaigns?.[campaignId];
+  for (const [key, claim] of Object.entries(state.campaignClaims ?? {})) if (demo.campaigns?.includes(claim.campaign)) delete state.campaignClaims[key];
+  for (const [key, use] of Object.entries(state.campaignRedemptions ?? {})) if (demo.campaigns?.includes(use.campaign)) delete state.campaignRedemptions[key];
+  for (const key of demo.transactions ?? []) delete state.transactions?.[key];
+  for (const code of demo.members ?? []) {
+    const secret = Object.keys(state.members ?? {}).find(secret => state.members[secret].code === code);
+    if (secret) delete state.members[secret];
+  }
+  delete state.demoRoi;
 }
 
 export function demoState() {

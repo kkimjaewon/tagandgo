@@ -1,4 +1,4 @@
-import { shops, setShopCatalog, resetShopCatalog, memberAction, posAction, newReference, demoState, seedDemoHistory, seedDemoRetention, orderCancelReasons } from "./core.mjs";
+import { shops, setShopCatalog, resetShopCatalog, memberAction, posAction, newReference, demoState, seedDemoHistory, seedDemoRetention, seedDemoRoi, orderCancelReasons } from "./core.mjs";
 import { shell, cafeResults, dialogContent, usableCoupons, orderLabels, icon, matchingShops, html } from "./views.mjs";
 import { seedDemoCampaigns } from "./campaigns.mjs";
 import { quoteRepeatOrder, quoteSavedMenu } from "./customer.mjs";
@@ -30,6 +30,7 @@ const demo = storage.read("taggo-demo-v1", null) ?? demoState();
 seedDemoCampaigns(demo.state, shops);
 seedDemoHistory(demo.state, demo.secret);
 seedDemoRetention(demo.state);
+seedDemoRoi(demo.state);
 storage.write("taggo-demo-v1", demo);
 const initialServer = native ? storage.read("taggo-server-v1", "") : location.origin;
 const state = {

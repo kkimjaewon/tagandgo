@@ -458,6 +458,9 @@ textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
   .join-image { min-height: 133px; }
   .pos-metrics { gap: 6px; }
   .pos-metrics .card { padding: 9px; }
+  .pos-roi { padding: 16px; }
+  .pos-roi-main { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .pos-roi-hero strong { font-size: 26px; }
   .saved-menu-icon { display: none; }
   .saved-menu-actions { flex-direction: column; gap: 0; }
   .cart-panel { align-items: flex-start; }
@@ -465,6 +468,10 @@ textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 }
 @media (max-width: 360px) {
   .wallet-controls { grid-template-columns: 1fr; }
+  .pos-roi { padding: 14px; }
+  .pos-roi-chips > div { padding: 7px 8px; }
+  .pos-roi-chips b { font-size: 15px; }
+  .pos-roi-hero strong { font-size: 24px; }
   main { padding-inline: 20px; }
   .topbar { padding-inline: 20px; gap: 7px; }
   .brand { font-size: 18px; gap: 7px; }
@@ -481,7 +488,25 @@ textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
   .cafe-controls .button { padding-inline: 6px; font-size: 14px; }
   .cafe-controls > .button svg { display: none; }
 }
-/* 픽업 주문 실시간 알림 배지 · 키링 셀프 등록 · 무료 음료 쿠폰 안내 */
+/* 점주 POS 이번 달 재방문 ROI 카드 · 픽업 주문 실시간 알림 배지 · 키링 셀프 등록 · 무료 음료 쿠폰 안내 */
+.pos-roi { display: grid; gap: 14px; margin-bottom: 14px; padding: 18px 20px; border-radius: 12px; background: linear-gradient(135deg, #0046c7 0%, #00318f 100%); color: #ffffff; }
+.pos-roi-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pos-roi-head h2 { margin: 2px 0 0; color: #ffffff; font-size: 19px; letter-spacing: -.02em; }
+.pos-roi-eyebrow { margin: 0; color: #bcd2ff; font-size: 11px; font-weight: 700; letter-spacing: .09em; }
+.pos-roi-badge { flex: 0 0 auto; padding: 3px 10px; border: 1px solid #ffffff59; border-radius: 999px; color: #ffffff; font-size: 11px; font-weight: 700; }
+.pos-roi-main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: end; }
+.pos-roi-hero small { display: block; color: #c9dbfc; font-size: 12px; }
+.pos-roi-hero strong { display: block; font-size: 30px; line-height: 1.25; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.pos-roi-hero span { display: block; color: #d7e3fb; font-size: 12px; }
+.pos-roi-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pos-roi-chips > div { min-width: 0; padding: 9px 10px; border: 1px solid #ffffff24; border-radius: 10px; background: #ffffff1a; }
+.pos-roi-chips small { display: block; color: #c9dbfc; font-size: 11px; }
+.pos-roi-chips b { display: block; font-size: 17px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.pos-roi-chips i { margin-left: 2px; color: #d7e3fb; font-size: 11px; font-style: normal; font-weight: 600; }
+.pos-roi-chips em { display: block; color: #c9dbfc; font-size: 11px; font-style: normal; }
+.pos-roi-note { margin: 0; color: #c9dbfc; font-size: 11.5px; line-height: 1.6; }
+.pos-roi-note b { color: #ffffff; }
+.pos-roi-empty .pos-roi-note { color: #d7e3fb; font-size: 13px; }
 .pos-order-alert { position: sticky; top: 68px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid #c9dbfc; border-radius: 12px; background: var(--brand-light); color: var(--brand-deep); box-shadow: 0 8px 20px #003aa61f; }
 .pos-order-alert > span:nth-of-type(2) { flex: 1; min-width: 0; }
 .pos-order-alert b { display: block; font-size: 15px; }

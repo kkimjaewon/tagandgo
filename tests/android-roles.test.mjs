@@ -128,4 +128,6 @@ test("the shared web source keeps the December features with the Tag&Go identity
   assert.match(app, /earnedRewards/);
   assert.match(app, /state\.registering/);
   assert.match(css, /\.pos-order-alert/);
+  assert.match(views, /roiCard\(state\)/);
+  assert.match(css, /\.pos-roi/);
 });

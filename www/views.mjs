@@ -406,6 +406,27 @@ function account(state) {
       <button class="button" type="submit">서버 연결</button></form>${server ? button("체험 모드로 돌아가기", "demo", "secondary") : ""}</details></div>`;
 }
 
+function roiCard(state) {
+  const roi = state.overview?.roi;
+  if (!roi) return "";
+  const [year, month] = String(roi.month ?? "").split("-");
+  const monthLabel = year && month ? Number(year) + "년 " + Number(month) + "월" : "이번 달";
+  const settled = roi.contribution !== null && roi.contribution !== undefined;
+  const head = '<div class="pos-roi-head"><div><p class="pos-roi-eyebrow">TAG&amp;GO PRO · ' + monthLabel + ' 성과</p><h2>Tag&amp;Go로 다시 온 손님</h2></div><span class="pos-roi-badge">추정</span></div>';
+  if (!roi.uses) return '<section class="pos-roi pos-roi-empty" aria-label="이번 달 재방문 성과">' + head +
+    '<p class="pos-roi-note">아직 이번 달 다시 방문 혜택 사용 기록이 없어요. 아래 <b>오늘의 고객 관리</b>에서 재방문 혜택을 만들면, 직원이 확인한 사용 기록으로 매달 성과를 계산해 드려요.</p></section>';
+  const multiple = roi.multiple === null || roi.multiple === undefined ? "—" : roi.multiple > 0 ? "약 " + roi.multiple + "배" : "아직 회수 전";
+  return '<section class="pos-roi" aria-label="이번 달 재방문 성과">' + head +
+    '<div class="pos-roi-main"><div class="pos-roi-hero"><small>' + (settled ? "재방문 순매출(추정)" : "재방문 결제(추정)") + '</small><strong>' + won(settled ? roi.contribution : roi.revenue) +
+    '</strong><span>재방문 결제 ' + won(roi.revenue) + ' · 할인 ' + won(roi.discount) + '</span></div>' +
+    '<div class="pos-roi-chips"><div><small>돌아온 고객</small><b>' + roi.customers + '<i>명</i></b></div><div><small>재방문 혜택 사용</small><b>' + roi.uses + '<i>건</i></b></div>' +
+    '<div><small>구독료 대비</small><b>' + multiple + '</b><em>월 ' + won(roi.monthlyFee) + '</em></div></div></div>' +
+    '<p class="pos-roi-note">' + (settled
+      ? "직원이 확인한 다시 방문 혜택 사용 기록에 대상 메뉴 정가·할인·변동비를 적용한 추정치예요. 실제 추가 매출이나 순이익이 아닙니다."
+      : "직원이 확인한 다시 방문 혜택 사용 기록으로 계산한 추정치예요. 혜택에 메뉴 변동비를 입력하면 공헌이익(순매출)까지 보여 드려요.") +
+    ' 비교 기준은 Tag&amp;Go Pro 월 ' + won(roi.monthlyFee) + '(시연 가격)이며 실제 청구와 무관해요.</p></section>';
+}
+
 function pos(state) {
   const { staff, found, server, selectedTag, receipt, posNote, catalog, overview, issued, soundEnabled } = state;
   const shop = shopById(staff?.shop);
@@ -439,7 +460,7 @@ function pos(state) {
     ${sale.reversible ? button("적립 취소", "confirm-reverse", "secondary", 'data-id="' + html(sale.id) + '"') : ""}</div>`).join("");
   return brandPill("Tag&Go FOR CAFE POS") + heading(shop.name + " POS", "키링 태그로 적립하거나 픽업 주문을 바로 처리하세요.") +
     `<div class="controls pos-shortcuts">${button(icon("scan") + " 고객 조회 입력", "counter-focus", "secondary")}${button(icon("bell") + (soundEnabled ? " 주문 알림음 켜짐" : " 주문 알림음 꺼짐"), "toggle-sound", "secondary", 'aria-pressed="' + soundEnabled + '"')}</div>` +
-    `${waiting.length ? '<div class="pos-order-alert" role="alert" aria-live="assertive"><span class="pos-order-alert-icon">' + icon("bell") + '</span><span><b>새 픽업 주문 ' + waiting.length + '건</b><small>접수 대기 중이에요. 새 주문이 들어오면 알림음과 배지로 알려 드려요.</small></span>' + button("접수 대기 보기", "focus-orders", "secondary") + '</div>' : ""}` +
+    `${waiting.length ? '<div class="pos-order-alert" role="alert" aria-live="assertive"><span class="pos-order-alert-icon">' + icon("bell") + '</span><span><b>새 픽업 주문 ' + waiting.length + '건</b><small>접수 대기 중이에요. 새 주문이 들어오면 알림음과 배지로 알려 드려요.</small></span>' + button("접수 대기 보기", "focus-orders", "secondary") + '</div>' : ""}${roiCard(state)}` +
     `<div class="pos-metrics">${[["적립 고객", overview.customers ?? 0, "명"], ["재적립 고객", overview.returning ?? 0, "명"], ["사용 쿠폰", overview.usedCoupons ?? 0, "장"]].map(([label, count, unit]) => `<div class="card"><small>${label}</small><strong>${count}<small>${unit}</small></strong></div>`).join("")}</div>
     <div class="grid two pos-panels">${scanPanel}
     <section class="card panel" id="pos-orders"><div class="section-title"><h2>픽업 주문${waiting.length ? " " + waiting.length : ""}</h2>${button("새로고침", "refresh", "text")}</div>
