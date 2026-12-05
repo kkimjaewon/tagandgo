@@ -104,7 +104,7 @@ test("점주 POS 상단 카드가 재방문 순매출·고객 수·구독료 배
   assert.match(markup, /class="pos-roi"/);
   assert.match(markup, /재방문 순매출\(추정\)/);
   assert.match(markup, /22,000원/);
-  assert.match(markup, /재방문 결제 34,200원 · 할인 6,200원/);
+  assert.match(markup, /재방문 매출\(할인 후\) 34,200원 · 할인 6,200원/);
   assert.match(markup, /돌아온 고객/);
   assert.match(markup, /10<i>명<\/i>/);
   assert.match(markup, /10<i>건<\/i>/);

@@ -418,7 +418,7 @@ function roiCard(state) {
   const multiple = roi.multiple === null || roi.multiple === undefined ? "—" : roi.multiple > 0 ? "약 " + roi.multiple + "배" : "아직 회수 전";
   return '<section class="pos-roi" aria-label="이번 달 재방문 성과">' + head("Tag&amp;Go로 다시 온 손님") +
     '<div class="pos-roi-main"><div class="pos-roi-hero"><small>' + (settled ? "재방문 순매출(추정)" : "재방문 결제(추정)") + '</small><strong>' + won(settled ? roi.contribution : roi.revenue) +
-    '</strong><span>재방문 결제 ' + won(roi.revenue) + ' · 할인 ' + won(roi.discount) + '</span></div>' +
+    '</strong><span>재방문 매출(할인 후) ' + won(roi.revenue) + ' · 할인 ' + won(roi.discount) + '</span></div>' +
     '<div class="pos-roi-chips"><div><small>돌아온 고객</small><b>' + roi.customers + '<i>명</i></b></div><div><small>재방문 혜택 사용</small><b>' + roi.uses + '<i>건</i></b></div>' +
     '<div><small>구독료 대비</small><b>' + multiple + '</b><em>월 ' + won(roi.monthlyFee) + '</em></div></div></div>' +
     '<p class="pos-roi-note">' + (settled
