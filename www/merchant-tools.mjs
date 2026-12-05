@@ -1,8 +1,10 @@
-// 점주 전용 구독 가치 기능 4종의 순수 로직.
+// 점주 전용 구독 가치 기능 6종의 순수 로직.
 // 1) 단골 10잔 회수권(선불 패스) 발급·차감·이력
 // 2) 한가한 시간 / 비 오는 날 자동 타임딜 스위치
 // 3) 이탈 단골 레이더와 추가 비용 0원 재방문 쿠폰
 // 4) 점주 안심 마감 리포트와 이상 적립 감지
+// 5) 첫 방문 48시간 골든타임 케어
+// 6) 동네 카페 연합 크로스 쿠폰
 // 서버(server.mjs → core.mjs posAction)와 오프라인 체험 모드가 같은 함수를 쓴다.
 import { retentionVisits } from "./retention.mjs";
 
@@ -293,4 +295,236 @@ export function closingReport(state, shopId, now = Date.now()) {
     prepaidSold: passes.filter(pass => kstDate(pass.issuedAt) === today).reduce((sum, pass) => sum + pass.price, 0),
     cancelled: cancelled.length, pickedUp: pickedUp.length,
     anomalies: anomalies.slice(0, 6), healthy: anomalies.length === 0 };
+}
+
+// ── 5. 첫 방문 48시간 골든타임 케어 ─────────────────────────────────────────
+// 첫 방문 뒤 48시간 안에 다시 오지 않은 고객에게 두 번째 방문 혜택을 앱 안에서 보낸다.
+// 문자·카카오 발송 없이 앱 쿠폰으로만 동작하며, 점주가 혜택과 스위치를 고른다.
+export const goldenCareWindowMs = 48 * 3600000;
+export const goldenCareRewards = {
+  sizeup: { label: "무료 사이즈업", title: "두 번째 방문, 무료 사이즈업", discountAmount: 0 },
+  discount500: { label: "500원 할인", title: "두 번째 방문, 500원 할인", discountAmount: 500 },
+};
+
+const goldenSetting = (state, shopId) => {
+  const saved = state.goldenCare?.[shopId];
+  return { enabled: saved?.enabled === true, reward: Object.hasOwn(goldenCareRewards, saved?.reward) ? saved.reward : "sizeup" };
+};
+
+// 이 매장에서 '첫 방문'만 있고 아직 48시간이 지나지 않은 고객의 방문 시각을 찾는다.
+function goldenWindow(state, shopId, memberCode, now) {
+  const days = retentionVisits(state, shopId, now).get(memberCode);
+  if (!days || days.size !== 1) return null;
+  const firstAt = [...days.values()][0];
+  const until = firstAt + goldenCareWindowMs;
+  return until > now ? { firstAt, until } : null;
+}
+
+const goldenDayGap = (time, now) => Math.round((Date.parse(kstDate(now)) - Date.parse(kstDate(time))) / dayMs);
+
+export function goldenCareMessage(shop, rewardKey, firstAt, now) {
+  const reward = goldenCareRewards[rewardKey] ?? goldenCareRewards.sizeup;
+  const days = goldenDayGap(firstAt, now);
+  const when = days <= 0 ? "오늘 첫 방문한" : days === 1 ? "어제 드신" : "이틀 전 드신";
+  return when + " " + shop.menu[0][0] + ", " + (days <= 0 ? "두 번째 방문 시 " : "오늘 두 번째 방문 시 ") + reward.label;
+}
+
+const goldenCouponView = coupon => ({ id: coupon.id, title: coupon.title, discountAmount: coupon.discountAmount,
+  reward: coupon.goldenReward ?? "sizeup", expires: coupon.expires });
+
+function goldenCoupons(state, shopId) {
+  return Object.values(state.members ?? {}).flatMap(member => (member.coupons ?? [])
+    .filter(coupon => coupon.kind === "golden" && coupon.shop === shopId).map(coupon => ({ coupon, member })));
+}
+
+function goldenTargets(state, shopId, now) {
+  const visits = retentionVisits(state, shopId, now);
+  const rows = [];
+  for (const member of Object.values(state.members ?? {})) {
+    const days = visits.get(member.code);
+    if (!days || days.size !== 1) continue;
+    const firstAt = [...days.values()][0];
+    const until = firstAt + goldenCareWindowMs;
+    if (until <= now) continue;
+    const coupon = (member.coupons ?? []).find(entry => entry.kind === "golden" && entry.shop === shopId &&
+      entry.goldenFrom === firstAt && !entry.voided);
+    rows.push({ code: member.code, name: member.name, firstAt, until,
+      hoursLeft: Math.max(1, Math.ceil((until - now) / 3600000)),
+      consent: member.storeConsents?.[shopId]?.enabled === true,
+      coupon: coupon && !coupon.used && coupon.expires > now ? goldenCouponView(coupon) : null,
+      usedAt: coupon?.used ?? null });
+  }
+  return rows.sort((a, b) => a.until - b.until || a.name.localeCompare(b.name, "ko"));
+}
+
+export function goldenCareOverview(state, shop, now = Date.now()) {
+  const setting = goldenSetting(state, shop.id);
+  const targets = goldenTargets(state, shop.id, now);
+  const coupons = goldenCoupons(state, shop.id).map(entry => entry.coupon);
+  const today = kstDate(now);
+  const top = targets.find(row => row.consent) ?? targets[0];
+  return {
+    enabled: setting.enabled, reward: setting.reward, rewardLabel: goldenCareRewards[setting.reward].label,
+    rewards: Object.entries(goldenCareRewards).map(([key, value]) => ({ key, label: value.label })),
+    windowHours: 48,
+    targets: targets.slice(0, 8), targetCount: targets.length, consented: targets.filter(row => row.consent).length,
+    issued: coupons.length, used: coupons.filter(coupon => coupon.used).length,
+    issuedToday: coupons.filter(coupon => kstDate(coupon.issuedAt ?? 0) === today).length,
+    usedToday: coupons.filter(coupon => coupon.used && kstDate(coupon.used) === today).length,
+    message: top ? goldenCareMessage(shop, setting.reward, top.firstAt, now)
+      : "첫 방문 후 48시간 안에 다시 오면 " + goldenCareRewards[setting.reward].label,
+  };
+}
+
+export function setGoldenCare(state, shop, data, now = Date.now()) {
+  if (data.enabled !== undefined && typeof data.enabled !== "boolean") throw new Error("골든타임 케어 스위치 상태를 확인해 주세요.");
+  if (data.reward !== undefined && !Object.hasOwn(goldenCareRewards, data.reward)) throw new Error("골든타임 혜택을 다시 선택해 주세요.");
+  if (data.enabled === undefined && data.reward === undefined) throw new Error("바꿀 골든타임 설정을 확인해 주세요.");
+  state.goldenCare ??= {};
+  const saved = state.goldenCare[shop.id] ??= { enabled: false, reward: "sizeup", issued: {} };
+  saved.issued ??= {};
+  if (data.enabled !== undefined) saved.enabled = data.enabled;
+  if (data.reward !== undefined) saved.reward = data.reward;
+  saved.updatedAt = now;
+  return goldenCareOverview(state, shop, now);
+}
+
+export function issueGoldenCoupon(state, shop, member, data = {}, now = Date.now()) {
+  if (!member) throw new Error("골든타임 쿠폰을 보낼 고객을 확인해 주세요.");
+  const setting = goldenSetting(state, shop.id);
+  if (!setting.enabled) throw new Error("골든타임 케어가 꺼져 있어요. 먼저 켜 주세요.");
+  const window = goldenWindow(state, shop.id, member.code, now);
+  if (!window) throw new Error("지금은 48시간 골든타임 케어 대상 고객이 아니에요.");
+  if (member.storeConsents?.[shop.id]?.enabled !== true) throw new Error("앱 내 혜택 수신에 동의한 고객에게만 보낼 수 있어요.");
+  state.goldenCare ??= {};
+  const config = state.goldenCare[shop.id] ??= { enabled: true, reward: setting.reward, issued: {} };
+  const issued = config.issued ??= {};
+  const reference = data.reference === undefined || data.reference === null || data.reference === "" ? "" : referenceOf(data.reference);
+  if (reference && issued[reference]) {
+    const previous = (member.coupons ?? []).find(coupon => coupon.id === issued[reference].coupon);
+    if (previous) return { coupon: goldenCouponView(previous), duplicate: true };
+  }
+  const existing = (member.coupons ?? []).find(coupon => coupon.kind === "golden" && coupon.shop === shop.id &&
+    coupon.goldenFrom === window.firstAt && !coupon.voided);
+  if (existing) {
+    if (!existing.used && existing.expires > now) return { coupon: goldenCouponView(existing), duplicate: true };
+    throw new Error("이번 첫 방문의 골든타임 쿠폰은 이미 사용했어요.");
+  }
+  const reward = goldenCareRewards[setting.reward];
+  const coupon = { id: newId(), shop: shop.id, kind: "golden", goldenFrom: window.firstAt, goldenReward: setting.reward,
+    title: reward.title, itemName: shop.menu[0][0], discountAmount: reward.discountAmount, minPurchase: 0,
+    startsAt: now, expires: window.until, issuedAt: now, used: null, fee: 0 };
+  member.coupons ??= [];
+  member.coupons.push(coupon);
+  issued[reference || "visit:" + member.code + ":" + window.firstAt] = { member: member.code, coupon: coupon.id, time: now };
+  return { coupon: goldenCouponView(coupon), duplicate: false };
+}
+
+// 손님 앱 홈·쿠폰함에 띄울 골든타임 안내. 아직 쿠폰이 없어도 조건에 맞으면 배너를 보여 준다.
+export function goldenCareFeed(state, member, shops, now = Date.now()) {
+  if (!member) return [];
+  return shops.flatMap(shop => {
+    const setting = goldenSetting(state, shop.id);
+    if (!setting.enabled || member.storeConsents?.[shop.id]?.enabled !== true) return [];
+    const window = goldenWindow(state, shop.id, member.code, now);
+    if (!window) return [];
+    const coupon = (member.coupons ?? []).find(entry => entry.kind === "golden" && entry.shop === shop.id &&
+      entry.goldenFrom === window.firstAt && !entry.voided);
+    // 이미 받아 쓴 첫 방문이면 배너를 다시 띄우지 않는다.
+    if (coupon?.used) return [];
+    return [{ shop: shop.id, shopName: shop.name, area: shop.area, reward: setting.reward,
+      rewardLabel: goldenCareRewards[setting.reward].label,
+      message: goldenCareMessage(shop, setting.reward, window.firstAt, now),
+      firstAt: window.firstAt, until: window.until, hoursLeft: Math.max(1, Math.ceil((window.until - now) / 3600000)),
+      coupon: coupon && !coupon.used && coupon.expires > now ? goldenCouponView(coupon) : null }];
+  });
+}
+
+// ── 6. 동네 카페 연합 크로스 쿠폰 ───────────────────────────────────────────
+// 참여를 켠 매장끼리 이어진다. A 매장에서 스탬프를 적립한 고객이 다음 매장의 할인 쿠폰을 받는다.
+export const crossClubDiscount = 1000;
+export const crossClubTitle = "동네 카페 연합 크로스 쿠폰";
+const crossClubWindowMs = 30 * dayMs;
+
+const crossSetting = (state, shopId) => state.crossClub?.[shopId]?.enabled === true;
+const crossClub = (state, shops) => shops.filter(shop => crossSetting(state, shop.id));
+const nextPartner = (club, shop) => club[(club.indexOf(shop) + 1) % club.length];
+
+function crossCoupons(state) {
+  return Object.values(state.members ?? {}).flatMap(member => (member.coupons ?? []).filter(coupon => coupon.kind === "cross"));
+}
+
+export function crossClubConfig(state, shop, shops, now = Date.now()) {
+  const club = crossClub(state, shops);
+  const today = kstDate(now);
+  const coupons = crossCoupons(state);
+  const issued = coupons.filter(coupon => coupon.fromShop === shop.id);
+  const usedHere = coupons.filter(coupon => coupon.shop === shop.id && coupon.used);
+  const partner = club.length > 1 && crossSetting(state, shop.id) ? nextPartner(club, shop) : null;
+  return {
+    title: crossClubTitle, discount: crossClubDiscount, enabled: crossSetting(state, shop.id),
+    clubSize: club.length, partner: partner ? { id: partner.id, name: partner.name, area: partner.area } : null,
+    shops: shops.map(entry => ({ id: entry.id, name: entry.name, area: entry.area, enabled: crossSetting(state, entry.id), ours: entry.id === shop.id })),
+    issued: issued.length, issuedToday: issued.filter(coupon => kstDate(coupon.issuedAt ?? 0) === today).length,
+    used: usedHere.length, usedToday: usedHere.filter(coupon => kstDate(coupon.used) === today).length,
+  };
+}
+
+export function setCrossClub(state, shop, data, now = Date.now()) {
+  if (typeof data.enabled !== "boolean") throw new Error("크로스 쿠폰 참여 스위치 상태를 확인해 주세요.");
+  state.crossClub ??= {};
+  const saved = state.crossClub[shop.id] ??= {};
+  saved.enabled = data.enabled;
+  saved.updatedAt = now;
+  return { enabled: saved.enabled };
+}
+
+export function crossClubFeed(state, member, shops, now = Date.now()) {
+  const club = crossClub(state, shops);
+  if (club.length < 2) return null;
+  let from = null, lastAt = 0;
+  for (const shop of club) {
+    const times = [...(retentionVisits(state, shop.id, now).get(member?.code)?.values() ?? [])];
+    const last = times.length ? Math.max(...times) : 0;
+    if (last > lastAt) { from = shop; lastAt = last; }
+  }
+  if (!from) from = club[0];
+  const to = nextPartner(club, from);
+  const previous = (member?.coupons ?? []).filter(coupon => coupon.kind === "cross" && coupon.fromShop === from.id)
+    .sort((a, b) => (b.issuedAt ?? 0) - (a.issuedAt ?? 0))[0] ?? null;
+  const recent = lastAt !== 0 && now - lastAt <= crossClubWindowMs;
+  const coupon = (member?.coupons ?? []).find(entry => entry.kind === "cross" && entry.shop === to.id &&
+    !entry.used && !entry.voided && entry.expires > now);
+  return {
+    title: crossClubTitle, discount: crossClubDiscount,
+    shops: club.map(entry => ({ id: entry.id, name: entry.name, area: entry.area, initials: entry.initials, tone: entry.tone })),
+    from: from.id, fromName: from.name, to: to.id, toName: to.name,
+    condition: from.name + "에서 스탬프 1개 적립하면 " + to.name + " " + crossClubDiscount.toLocaleString("ko-KR") + "원 할인 쿠폰",
+    eligible: recent && (!previous || lastAt > (previous.issuedAt ?? 0)),
+    lastVisit: lastAt || null,
+    coupon: coupon ? { id: coupon.id, title: coupon.title, expires: coupon.expires, shop: coupon.shop } : null,
+  };
+}
+
+export function claimCrossCoupon(state, member, shops, data = {}, now = Date.now()) {
+  if (!member) throw new Error("크로스 쿠폰을 받을 고객을 확인해 주세요.");
+  const club = crossClub(state, shops);
+  if (club.length < 2) throw new Error("지금은 크로스 쿠폰에 참여 중인 동네 카페가 부족해요.");
+  const from = club.find(shop => shop.id === data.shop);
+  if (!from) throw new Error("크로스 쿠폰에 참여 중인 매장을 다시 선택해 주세요.");
+  const to = nextPartner(club, from);
+  const times = [...(retentionVisits(state, from.id, now).get(member.code)?.values() ?? [])];
+  const lastAt = times.length ? Math.max(...times) : 0;
+  if (!lastAt || now - lastAt > crossClubWindowMs) throw new Error(from.name + "에서 스탬프를 1개 적립하면 받을 수 있어요.");
+  const active = (member.coupons ?? []).find(coupon => coupon.kind === "cross" && coupon.shop === to.id && !coupon.used && !coupon.voided && coupon.expires > now);
+  if (active) return { coupon: { id: active.id, title: active.title, expires: active.expires, shop: active.shop }, duplicate: true };
+  const previous = (member.coupons ?? []).filter(coupon => coupon.kind === "cross" && coupon.fromShop === from.id)
+    .sort((a, b) => (b.issuedAt ?? 0) - (a.issuedAt ?? 0))[0] ?? null;
+  if (previous && lastAt <= (previous.issuedAt ?? 0)) throw new Error("새로 스탬프를 적립하면 크로스 쿠폰을 다시 받을 수 있어요.");
+  const coupon = { id: newId(), shop: to.id, kind: "cross", fromShop: from.id,
+    title: from.name + " → " + to.name + " " + crossClubDiscount.toLocaleString("ko-KR") + "원 할인",
+    discountAmount: crossClubDiscount, minPurchase: 0, startsAt: now, expires: now + 7 * dayMs, issuedAt: now, used: null, fee: 0 };
+  member.coupons ??= [];
+  member.coupons.push(coupon);
+  return { coupon: { id: coupon.id, title: coupon.title, expires: coupon.expires, shop: coupon.shop }, duplicate: false };
 }

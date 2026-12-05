@@ -129,7 +129,7 @@ function execute(path, request, data) {
   const secret = (request.headers.authorization ?? "").match(/^Bearer ([a-f0-9]{48})$/)?.[1];
   switch (path) {
     case "/api/catalog": return { soldOut: state.soldOut, campaigns: campaignFeed(state, null, shops), autoDeals: autoDealFeed(state, shops),
-      shops, features: ["pickup-coupons-v1", "saved-menus-v1", "retention-v1", "prepaid-passes-v1", "auto-deals-v1", "lapsed-radar-v1", "closing-report-v1"] };
+      shops, features: ["pickup-coupons-v1", "saved-menus-v1", "retention-v1", "prepaid-passes-v1", "auto-deals-v1", "lapsed-radar-v1", "closing-report-v1", "golden-care-v1", "cross-club-v1"] };
     case "/api/join": return update(next => createMember(next, data.name));
     case "/api/recover": return update(next => recoverMember(next, data.key));
     case "/api/member":

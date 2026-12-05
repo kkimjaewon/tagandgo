@@ -48,11 +48,13 @@ const planLockSpecs = {
   care: { label: "단골 케어", title: "단골 케어는 Tag&amp;Go Pro에서 열려요", points: [
     "두 번째 방문·뜸해진 단골에게 앱 내 재방문 혜택 무제한 등록",
     "이탈 단골 레이더로 원클릭 재방문 쿠폰 발송 (문자·발송 비용 0원)",
+    "첫 방문 후 48시간 골든타임 케어로 두 번째 방문 혜택 발송 (문자 비용 0원)",
     "혜택 수신에 동의한 고객에게만 발송"] },
   deals: { label: "타임딜·캠페인", title: "자동 타임딜·재방문 캠페인은 Pro에서 열려요", points: [
     "비 오는 날·한가한 시간에 자동으로 켜지는 타임딜",
     "금액 할인·스탬프 +1 중 매장에 맞는 혜택 선택",
-    "재방문 캠페인 발급과 종료를 한 화면에서 관리"] },
+    "재방문 캠페인 발급과 종료를 한 화면에서 관리",
+    "동네 카페 연합 크로스 쿠폰 참여 스위치와 발급 현황"] },
   report: { label: "마감 리포트", title: "점주 안심 마감 리포트는 Pro에서 열려요", points: [
     "오늘 적립·쿠폰·회수권 차감·취소를 한 장으로 정리",
     "짧은 시간 연속 적립·반복 취소 같은 이상 징후 알림"] },
@@ -73,6 +75,8 @@ const couponTerms = coupon => {
   if (coupon.kind === "campaign") return `${html(coupon.itemName)} 1개 · 할인 전 ${won(coupon.minPurchase)} 이상 구매 · ${won(coupon.discountAmount)} 혜택 · 1인 1회${benefitSchedule(coupon) ? ' · ' + benefitSchedule(coupon) : ''}`;
   if (coupon.kind === "auto") return (coupon.stampBonus ? "방문 확인 시 스탬프 +1" : html(coupon.itemName ?? "아메리카노") + " " + won(coupon.discountAmount) + " 할인") + " · 1회 사용";
   if (coupon.kind === "return") return `할인 전 ${won(coupon.minPurchase)} 이상 구매 · ${won(coupon.discountAmount)} 할인 · 1회 사용 · 추가 비용 0원`;
+  if (coupon.kind === "golden") return `첫 방문 48시간 골든타임 · ${coupon.goldenReward === "discount500" ? won(coupon.discountAmount) + " 할인" : "두 번째 방문 시 무료 사이즈업"} · 매장 카운터에서 1회 사용`;
+  if (coupon.kind === "cross") return `동네 카페 연합 크로스 쿠폰 · ${won(coupon.discountAmount)} 할인 · 매장 카운터에서 1회 사용`;
   return "발급 매장에서 " + html(shopById(coupon.shop)?.reward ?? "음료 1잔") + " 교환 · 1회 사용";
 };
 const campaignsFor = state => state.profile?.campaigns ?? state.campaigns ?? [];
@@ -276,6 +280,41 @@ function checkoutPriceLines(quote) {
     <div class="price-total"><dt>매장 결제 금액</dt><dd>${won(quote.total)}</dd></div></dl>`;
 }
 
+// 첫 방문 48시간 골든타임: 점주가 켠 혜택을 그 손님에게만 보여 주고 바로 받게 한다.
+function goldenCareBanner(state) {
+  const item = (state.profile?.goldenCare ?? [])[0];
+  if (!item) return "";
+  const cafe = shopById(item.shop);
+  return `<section class="golden-care-banner" aria-label="48시간 골든타임 케어">
+    <div class="golden-care-head"><span class="golden-care-icon">${icon("clock")}</span><div><p class="eyebrow">GOLDEN TIME CARE</p><h2>48시간 첫 방문 골든타임</h2></div><span class="pill warn">${item.hoursLeft}시간 남음</span></div>
+    <p class="golden-care-shop">${html(cafe?.name ?? item.shopName)} · ${html(item.area ?? cafe?.area ?? "")}</p>
+    <p class="golden-care-message">${html(item.message)}</p>
+    ${item.coupon
+      ? `<div class="golden-care-actions"><span class="pill green">쿠폰함에 담김</span>${button("쿠폰함에서 사용 " + icon("arrow"), "shop-wallet", "golden-care-cta", 'data-id="' + html(item.shop) + '"')}</div><p class="small muted">첫 방문 후 48시간 안에만 쓸 수 있어요.</p>`
+      : `<div class="golden-care-actions">${button("골든타임 쿠폰 받기 " + icon("arrow"), "claim-golden", "golden-care-cta", 'data-id="' + html(item.shop) + '"')}</div><p class="small muted">받은 쿠폰은 오늘 두 번째 방문 때 매장 카운터에서 사용해요.</p>`}
+  </section>`;
+}
+
+// 동네 카페 연합 크로스 쿠폰: 참여 매장을 잇고, 스탬프를 적립한 손님이 옆 매장 할인 쿠폰을 받는다.
+function crossClubSection(state) {
+  const club = state.profile?.crossClub;
+  if (!club) return "";
+  const owned = club.coupon;
+  return `<section class="cross-club" aria-label="동네 카페 연합 크로스 쿠폰">
+    <div class="cross-club-hero"><p class="eyebrow">NEIGHBORHOOD CLUB</p><h2>동네 카페 연합<br>크로스 쿠폰</h2>
+      <p class="cross-club-lead">${club.shops.length}개 가게를 연결하고 더 많은 혜택을 받으세요!</p>
+      <span class="cross-club-chip">${icon("tag")} Tag&amp;Go 연결됨 · ${club.shops.length}곳</span></div>
+    <div class="cross-club-shops">${club.shops.map(cafe => `<div class="cross-club-shop${cafe.id === club.from ? " current" : ""}"><span class="cross-club-shop-icon ${html(cafe.tone)}">${icon(cafe.id === club.from ? "mark" : "ticket")}</span><b>${html(cafe.name)}</b><small>${html(cafe.area)}</small>${cafe.id === club.from ? "<em>최근 적립</em>" : ""}</div>`).join('<span class="cross-club-link" aria-hidden="true"></span>')}</div>
+    <article class="cross-reward"><div class="cross-reward-copy"><p class="eyebrow">오늘의 리워드</p><h3>${html(club.fromName)} 스탬프 적립하고<br>${html(club.toName)} ${won(club.discount)} 할인 쿠폰 받기</h3>
+      <p class="small muted">${owned ? "쿠폰함에서 바로 사용할 수 있어요." : club.eligible ? "스탬프 적립 조건을 채웠어요. 지금 쿠폰을 받아 두세요." : html(club.fromName) + "에서 스탬프 1개를 적립하면 받을 수 있어요."}</p>
+      <div class="cross-reward-actions">${owned
+        ? '<span class="pill green">쿠폰함에 있음</span>' + button("쿠폰함에서 사용 " + icon("arrow"), "shop-wallet", "text", 'data-id="' + html(owned.shop) + '"')
+        : club.eligible ? button("크로스 쿠폰 받기 " + icon("arrow"), "claim-cross", "cross-reward-cta", 'data-id="' + html(club.from) + '"')
+        : button("스탬프 적립하면 받을 수 있어요", "claim-cross", "cross-reward-cta", 'data-id="' + html(club.from) + '" disabled')}</div></div>
+      <div class="cross-coupon" aria-hidden="true"><span>COUPON</span><strong>${won(club.discount)}</strong><em>할인</em></div></article>
+    <p class="small muted cross-club-note">연결된 동네 가게에서 스탬프를 적립하면 옆 가게 할인 쿠폰이 발급돼요 · 매장 카운터에서 1회 사용</p></section>`;
+}
+
 function home(state) {
   const { profile } = state;
   const dealBanner = dailyDealBanner(state);
@@ -301,8 +340,10 @@ function home(state) {
         ${navButton("주변 카페 보기 " + icon("arrow"), "cafes", "text")}</div></div>
       <div class="hero-image" aria-hidden="true"></div>
     </section>`}
+    ${goldenCareBanner(state)}
     ${timeDealBanner(state)}
     ${pending ? `<div class="callout pickup-banner" role="status">${icon("bag")}<span><b>${pending.status === "ready" ? "픽업할 커피가 준비됐어요" : "진행 중인 픽업 " + pendingOrders.length + "건"}</b><small>${html(shopById(pending.shop)?.name)} · ${orderLabels[pending.status]}</small></span>${navButton("주문 보기", "orders", "text")}</div>` : ""}
+    ${crossClubSection(state)}
     <section class="benefits section" aria-label="내 혜택">
       <div class="section-title"><h2>내 혜택</h2>${navButton("쿠폰함 " + icon("chevron"), "coupons", "text")}</div>
       <div class="balance">
@@ -350,7 +391,7 @@ function wallet(state) {
   return heading("쿠폰함", "사용할 쿠폰과 완성에 가까운 스탬프를 모았어요.") + prepaidSection(state) +
     `<div class="segmented wallet-tabs" aria-label="쿠폰 상태">${button("사용 가능 " + available.length, "coupon-tab", state.couponTab === "active" ? "selected" : "", 'data-value="active" aria-pressed="' + (state.couponTab === "active") + '"')}${button("스탬프북", "coupon-tab", stampsView ? "selected" : "", 'data-value="stamps" aria-pressed="' + stampsView + '"')}${button("지난 쿠폰 " + previous.length, "coupon-tab", state.couponTab === "past" ? "selected" : "", 'data-value="past" aria-pressed="' + (state.couponTab === "past") + '"')}</div>
     <div class="wallet-controls">${shops.length > 1 ? `<label class="select-field">카페 선택<select id="wallet-shop" aria-label="카페 선택"><option value="">전체 카페</option>${shops.map(shop => '<option value="' + shop.id + '"' + (state.walletShop === shop.id ? " selected" : "") + '>' + html(shop.name) + '</option>').join("")}</select></label>` : ""}
-    ${!stampsView ? `<label class="select-field">쿠폰 종류<select id="wallet-kind" aria-label="쿠폰 종류">${[["all", "모든 쿠폰"], ["reward", "스탬프 교환권"], ["campaign", "할인·지원 쿠폰"]].map(([value, label]) => '<option value="' + value + '"' + (state.walletKind === value ? " selected" : "") + '>' + label + '</option>').join("")}</select></label>` : ""}</div>
+    ${!stampsView ? `<label class="select-field">쿠폰 종류<select id="wallet-kind" aria-label="쿠폰 종류">${[["all", "모든 쿠폰"], ["reward", "매장 쿠폰"], ["campaign", "할인·지원 쿠폰"]].map(([value, label]) => '<option value="' + value + '"' + (state.walletKind === value ? " selected" : "") + '>' + label + '</option>').join("")}</select></label>` : ""}</div>
     ${!stampsView && state.couponTab === "active" && reserved.length ? '<p class="small muted reserved-help">픽업 주문에 적용한 쿠폰은 결제·픽업 확인 때 사용돼요. 주문을 취소하면 유효기간이 남은 쿠폰을 다시 쓸 수 있어요.</p>' : ""}
     ${stampsView ? '<div class="grid two">' + books.map(book => stampCard(book.shop, state.profile, true)).join("") + '</div>' : cards ? '<div class="grid three">' + cards + '</div>' : empty(state.walletShop || state.walletKind !== "all" ? "선택한 조건에 맞는 쿠폰이 없어요." : state.couponTab === "active" ? "사용 가능한 쿠폰이 없어요." : "지난 쿠폰이 없어요.", state.walletShop || state.walletKind !== "all" ? button("필터 초기화", "reset-wallet", "secondary") : navButton("카페 둘러보기", "cafes", "secondary"))}`;
 }
@@ -551,6 +592,35 @@ function posReportPanel(state) {
     <p class="small muted">10분 안 같은 고객 적립 3회 이상, 같은 고객 적립 취소 2회 이상을 표시해요. 실제 부정 여부는 영수증과 함께 확인해 주세요.</p></section>`;
 }
 
+const toggleSwitch = (action, on, label, attrs = "") => `<button type="button" class="switch ${on ? "on" : ""}" data-action="${action}" data-change="${!on}" aria-pressed="${on}" aria-label="${label} ${on ? "끄기" : "켜기"}" ${attrs}><span aria-hidden="true"></span><b>${on ? "ON" : "OFF"}</b></button>`;
+
+function posGoldenPanel(state) {
+  const golden = state.overview?.goldenCare;
+  if (!golden) return "";
+  const on = golden.enabled;
+  return `<section class="section pos-golden" aria-label="48시간 첫 방문 골든타임 케어">
+    <div class="section-title"><div><p class="eyebrow">GOLDEN TIME CARE</p><h2>48시간 첫 방문 골든타임 케어</h2></div>${toggleSwitch("golden-toggle", on, "48시간 첫 방문 골든타임 케어")}</div>
+    <p class="small muted">첫 방문 후 48시간 안에 다시 오도록 두 번째 방문 혜택을 앱으로 보내요. 문자·발송 비용은 0원이에요.</p>
+    <div class="golden-preview"><div class="golden-preview-head"><span class="golden-preview-icon">${icon("bell")}</span><b>고객 알림 미리보기</b><span class="pill ${on ? "green" : ""}">${on ? "켜짐" : "꺼짐"}</span></div><p class="golden-preview-message">${html(golden.message)}</p><p class="small muted">실제 손님 앱에 표시되는 메시지예요.</p></div>
+    <div class="golden-rewards" role="group" aria-label="골든타임 혜택">${golden.rewards.map(reward => button(reward.label, "golden-reward", golden.reward === reward.key ? "selected" : "", 'data-value="' + reward.key + '" aria-pressed="' + (golden.reward === reward.key) + '"')).join("")}</div>
+    <div class="pos-prepaid-metrics"><div><small>대상 고객</small><strong>${golden.targetCount}<i>명</i></strong></div><div><small>보낸 쿠폰</small><strong>${golden.issued}<i>장</i></strong></div><div><small>사용</small><strong>${golden.used}<i>건</i></strong></div><div><small>오늘 발급</small><strong>${golden.issuedToday}<i>장</i></strong></div></div>
+    ${golden.targets.length ? '<div class="golden-targets">' + golden.targets.map(row => `<div class="golden-target"><div><b>${html(row.name)}</b><small>${row.hoursLeft}시간 남음 · 앱 내 혜택 ${row.consent ? "수신 동의" : "미동의"}</small></div><div class="golden-target-actions">${row.coupon ? '<span class="pill green">발급 완료</span>' : row.usedAt ? '<span class="pill">사용 완료</span>' : button(row.consent ? "쿠폰 보내기" : "동의 필요", "golden-issue", "secondary", 'data-id="' + html(row.code) + '"' + (row.consent && on ? "" : " disabled") + ' aria-label="' + html(row.name) + ' 골든타임 쿠폰 보내기"')}</div></div>`).join("") + "</div>" : '<p class="small muted">지금은 첫 방문 후 48시간 안에 있는 고객이 없어요. 켜 두면 새 첫 방문 고객이 자동으로 올라와요.</p>'}
+  </section>`;
+}
+
+function posCrossPanel(state) {
+  const cross = state.overview?.crossClub;
+  if (!cross) return "";
+  const on = cross.enabled;
+  return `<section class="section pos-cross" aria-label="동네 카페 연합 크로스 쿠폰">
+    <div class="section-title"><div><p class="eyebrow">NEIGHBORHOOD CLUB</p><h2>동네 카페 연합 크로스 쿠폰</h2></div>${toggleSwitch("cross-toggle", on, "동네 카페 연합 크로스 쿠폰 참여")}</div>
+    <p class="small muted">우리 매장에서 스탬프를 적립한 고객에게 제휴 매장 ${won(cross.discount)} 할인 쿠폰을 이어 줘요. 참여 매장끼리만 발급되고, 우리 매장 적립·쿠폰 사용은 그대로예요.</p>
+    <div class="cross-club-strip">${cross.shops.map(cafe => `<span class="cross-club-pill${cafe.enabled ? " on" : ""}${cafe.ours ? " ours" : ""}">${icon("ticket")}${html(cafe.name)}${cafe.ours ? " · 우리 매장" : ""}</span>`).join("")}</div>
+    <div class="pos-prepaid-metrics"><div><small>보낸 쿠폰</small><strong>${cross.issued}<i>장</i></strong></div><div><small>오늘 발급</small><strong>${cross.issuedToday}<i>장</i></strong></div><div><small>우리 매장 사용</small><strong>${cross.used}<i>건</i></strong></div><div><small>오늘 사용</small><strong>${cross.usedToday}<i>건</i></strong></div></div>
+    <p class="small muted">${cross.partner ? html(cross.partner.name) + "(" + html(cross.partner.area) + ")와 이어져 있어요." : "다른 매장이 참여를 켜면 이어집니다."} 손님 홈의 <b>동네 카페 연합 크로스 쿠폰</b> 카드에서 바로 받아요.</p>
+  </section>`;
+}
+
 function pos(state) {
   const { staff, found, server, selectedTag, receipt, posNote, catalog, overview, issued, soundEnabled } = state;
   const shop = shopById(staff?.shop);
@@ -585,7 +655,7 @@ function pos(state) {
   const tab = ["counter", "care", "deals", "report"].includes(state.posTab) ? state.posTab : "counter";
   const tabButton = (id, label) => button(label, "pos-tab", tab === id ? "selected" : "", 'data-value="' + id + '" aria-pressed="' + (tab === id) + '"');
   const plan = planOf(state);
-  const planBar = `<div class="pos-plan-bar ${plan.pro ? "pro" : "free"}">${planBadge(state)}<span class="small">${plan.pro ? "재방문 매출 기능 5종을 모두 쓰고 있어요." : "기본 적립·쿠폰·픽업 주문 확인만 쓰는 중이에요."}</span>${button(plan.pro ? "플랜 보기" : "Pro로 업그레이드", "dialog", "text", 'data-dialog="plan"')}</div>`;
+  const planBar = `<div class="pos-plan-bar ${plan.pro ? "pro" : "free"}">${planBadge(state)}<span class="small">${plan.pro ? "재방문 매출 기능 7종을 모두 쓰고 있어요." : "기본 적립·쿠폰·픽업 주문 확인만 쓰는 중이에요."}</span>${button(plan.pro ? "플랜 보기" : "Pro로 업그레이드", "dialog", "text", 'data-dialog="plan"')}</div>`;
   return brandPill("Tag&Go FOR CAFE POS") + heading(shop.name + " POS", "키링 태그로 적립하거나 픽업 주문을 바로 처리하세요.") +
     `<div class="controls pos-shortcuts">${button(icon("scan") + " 고객 조회 입력", "counter-focus", "secondary")}${button(icon("bell") + (soundEnabled ? " 주문 알림음 켜짐" : " 주문 알림음 꺼짐"), "toggle-sound", "secondary", 'aria-pressed="' + soundEnabled + '"')}</div>` +
     `${waiting.length ? '<div class="pos-order-alert" role="alert" aria-live="assertive"><span class="pos-order-alert-icon">' + icon("bell") + '</span><span><b>새 픽업 주문 ' + waiting.length + '건</b><small>접수 대기 중이에요. 새 주문이 들어오면 알림음과 배지로 알려 드려요.</small></span>' + button("접수 대기 보기", "focus-orders", "secondary") + '</div>' : ""}${roiCard(state)}` +
@@ -601,7 +671,7 @@ function pos(state) {
     <section class="card panel"><h2>메뉴 품절 관리</h2><div>${shop.menu.map(([name], index) => {
       const sold = catalog[shop.id]?.[index];
       return `<div class="row"><div><b>${html(name)}</b><small>${sold ? "품절" : "판매 중"}</small></div>${button(sold ? "판매 재개" : "품절 처리", "availability", "secondary", 'data-item="' + index + '"')}</div>`;
-    }).join("")}</div>${button("POS 로그아웃", "logout", "secondary")}</section></div>${posPrepaidPanel(state)}` : !plan.pro ? planLock(state, planLockSpecs[tab] ?? planLockSpecs.care) : tab === "care" ? `${retentionPanel(state)}${posRadarPanel(state)}` : tab === "deals" ? `${posAutoDealPanel(state)}${campaignPanel(state)}` : posReportPanel(state)}`;
+    }).join("")}</div>${button("POS 로그아웃", "logout", "secondary")}</section></div>${posPrepaidPanel(state)}` : !plan.pro ? planLock(state, planLockSpecs[tab] ?? planLockSpecs.care) : tab === "care" ? `${posGoldenPanel(state)}${retentionPanel(state)}${posRadarPanel(state)}` : tab === "deals" ? `${posAutoDealPanel(state)}${posCrossPanel(state)}${campaignPanel(state)}` : posReportPanel(state)}`;
 }
 
 function posShell(state) {
@@ -642,6 +712,8 @@ export function dialogContent(state) {
         ["자동 타임딜", "비 오는 날·한가한 시간에 손님 홈 배너와 쿠폰이 자동으로 켜져요."],
         ["이탈 단골 레이더", "오래 안 온 단골에게 앱 내 재방문 쿠폰을 원클릭으로 보내요."],
         ["점주 안심 마감 리포트", "적립·쿠폰·회수권·취소와 이상 징후를 하루 마감에 정리해요."],
+        ["48시간 골든타임 케어", "첫 방문 후 48시간 안에 두 번째 방문 혜택을 앱으로 보내요."],
+        ["동네 카페 연합 크로스 쿠폰", "이웃 매장과 스탬프를 이어 1,000원 할인 쿠폰을 주고받아요."],
       ];
       const planCta = tier => plan.tier === tier ? '<p class="plan-current">' + icon("check") + ' 현재 이용 중</p>'
         : tier === "pro" ? button("14일 무료 체험 시작", "plan-trial", "wide") + button("바로 Pro로 전환", "plan-set", "text wide", 'data-value="pro"')

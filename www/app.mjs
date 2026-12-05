@@ -48,7 +48,7 @@ const state = {
   cafesView: "shops", benefitEligible: true, benefitFavorites: false, walletShop: "", walletKind: "all",
   orderNotes: {}, repeatQuote: null,
   featuredDeal: "",
-  features: initialServer ? [] : ["pickup-coupons-v1", "saved-menus-v1", "retention-v1", "prepaid-passes-v1", "auto-deals-v1", "lapsed-radar-v1", "closing-report-v1"], orderQuote: null, orderCoupons: {}, savedMenuSource: null,
+  features: initialServer ? [] : ["pickup-coupons-v1", "saved-menus-v1", "retention-v1", "prepaid-passes-v1", "auto-deals-v1", "lapsed-radar-v1", "closing-report-v1", "golden-care-v1", "cross-club-v1"], orderQuote: null, orderCoupons: {}, savedMenuSource: null,
   retentionSegment: "second",
   soundEnabled: storage.read("taggo-pos-sound", true),
   registering: false, posTab: "counter",
@@ -253,7 +253,7 @@ async function refresh() {
     state.autoDeals = result.autoDeals ?? [];
     state.features = result.features ?? [];
   }));
-  else { state.catalog = demo.state.soldOut; state.autoDeals = autoDealFeed(demo.state, shops); state.features = ["pickup-coupons-v1", "saved-menus-v1", "retention-v1", "prepaid-passes-v1", "auto-deals-v1", "lapsed-radar-v1", "closing-report-v1"]; }
+  else { state.catalog = demo.state.soldOut; state.autoDeals = autoDealFeed(demo.state, shops); state.features = ["pickup-coupons-v1", "saved-menus-v1", "retention-v1", "prepaid-passes-v1", "auto-deals-v1", "lapsed-radar-v1", "closing-report-v1", "golden-care-v1", "cross-club-v1"]; }
   if (state.page === "pos" && state.staff) {
     work.push(posRequest("overview").then(result => {
       state.overview = result;
@@ -1016,6 +1016,39 @@ document.addEventListener("click", event => {
         if (!state.profile) { await navigate("home"); break; }
         updateProfile(await memberRequest("claimAutoDeal", { shop: id, rule: value }));
         notice("타임딜 쿠폰을 받았어요. 오늘 매장에서 사용하세요.");
+        break;
+      case "claim-golden": {
+        if (!state.profile) { await navigate("home"); break; }
+        updateProfile(await memberRequest("claimGolden", { shop: id }));
+        notice("골든타임 쿠폰을 받았어요. 두 번째 방문 때 매장에서 사용하세요.");
+        break;
+      }
+      case "claim-cross": {
+        if (!state.profile) { await navigate("home"); break; }
+        updateProfile(await memberRequest("claimCross", { shop: id }));
+        notice("동네 카페 연합 크로스 쿠폰을 받았어요. 이웃 매장에서 사용하세요.");
+        break;
+      }
+      case "golden-toggle":
+        await posRequest("goldenSet", { enabled: change === "true" });
+        await refresh();
+        notice("48시간 골든타임 케어를 " + (change === "true" ? "켰어요." : "껐어요."));
+        break;
+      case "golden-reward":
+        await posRequest("goldenSet", { reward: value });
+        await refresh();
+        notice("골든타임 두 번째 방문 혜택을 바꿨어요.");
+        break;
+      case "golden-issue": {
+        const result = await posRequest("goldenIssue", { member: id, reference: newReference() });
+        await refresh();
+        notice(result.duplicate ? "이미 보낸 골든타임 쿠폰이 있어요." : "골든타임 쿠폰을 고객 앱으로 보냈어요.");
+        break;
+      }
+      case "cross-toggle":
+        await posRequest("crossSet", { enabled: change === "true" });
+        await refresh();
+        notice("동네 카페 연합 크로스 쿠폰 참여를 " + (change === "true" ? "켰어요." : "껐어요."));
         break;
       case "lapsed-coupon": {
         const result = await posRequest("lapsedCoupon", { member: id, reference: newReference() });

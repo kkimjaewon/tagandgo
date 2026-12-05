@@ -648,3 +648,81 @@ textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 @media (max-width: 460px) { .plan-compare { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 540px) { .site-header.pos-header .mode { display: none; } .plan-badge.header { font-size: 11.5px; padding: 3px 8px; } }
 
+
+
+/* ── 48시간 첫 방문 골든타임 케어 (손님) ─────────────────────────────── */
+.golden-care-banner { margin: 18px 0; padding: 20px; border-radius: 16px; background: linear-gradient(135deg, #0046c7 0%, #00318f 100%); color: #ffffff; display: grid; gap: 8px; }
+.golden-care-head { display: flex; align-items: center; gap: 10px; }
+.golden-care-head > div { flex: 1; min-width: 0; }
+.golden-care-head h2 { margin: 0; color: #ffffff; font-size: 19px; }
+.golden-care-head .eyebrow { margin: 0 0 2px; color: #bcd2ff; }
+.golden-care-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #ffffff1f; color: #ffffff; flex: 0 0 auto; }
+.golden-care-head .pill.warn { background: #ffffff; color: #00318f; }
+.golden-care-shop { margin: 0; color: #c9dbfc; font-size: 12px; }
+.golden-care-message { margin: 2px 0 0; color: #ffffff; font-size: 18px; font-weight: 650; line-height: 1.45; letter-spacing: -.02em; }
+.golden-care-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
+.golden-care-cta { background: #ffffff; color: var(--brand-deep); border-color: #ffffff; }
+.golden-care-banner .small { color: #c9dbfc; }
+
+/* ── 동네 카페 연합 크로스 쿠폰 (손님) ────────────────────────────────── */
+.cross-club { margin: 18px 0; border: 1px solid #c9dbfc; border-radius: 18px; background: var(--white); overflow: hidden; }
+.cross-club-hero { display: grid; gap: 8px; padding: 24px 22px; background: linear-gradient(160deg, #0046c7 0%, #00318f 100%); color: #ffffff; }
+.cross-club-hero h2 { margin: 0; color: #ffffff; font-size: 26px; }
+.cross-club-hero .eyebrow { margin: 0; color: #bcd2ff; }
+.cross-club-lead { margin: 0; color: #d7e3fb; font-size: 14px; }
+.cross-club-chip { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 6px 12px; border-radius: 999px; background: #ffffff1f; color: #ffffff; font-size: 12px; font-weight: 650; }
+.cross-club-chip svg { width: 15px; height: 15px; }
+.cross-club-shops { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 18px 12px; }
+.cross-club-shop { display: grid; justify-items: center; gap: 2px; min-width: 82px; text-align: center; }
+.cross-club-shop-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 2px solid transparent; background: var(--brand-light); color: var(--brand); }
+.cross-club-shop.current .cross-club-shop-icon { border-color: var(--brand); background: var(--white); }
+.cross-club-shop b { font-size: 13px; }
+.cross-club-shop small { color: var(--muted); font-size: 11px; }
+.cross-club-shop em { color: var(--brand); font-size: 10px; font-style: normal; font-weight: 750; }
+.cross-club-link { width: 16px; height: 2px; background: repeating-linear-gradient(90deg, #c9dbfc 0 4px, transparent 4px 7px); }
+.cross-reward { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; margin: 0 14px 14px; padding: 18px; border: 1px solid #dfe9fd; border-radius: 14px; background: #f8faff; }
+.cross-reward h3 { margin: 2px 0 6px; font-size: 18px; }
+.cross-reward-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.cross-reward-cta { min-height: 44px; }
+.cross-coupon { display: grid; place-items: center; gap: 2px; min-width: 108px; padding: 14px 10px; border-radius: 10px; background: var(--brand); color: #ffffff; text-align: center; box-shadow: inset 0 0 0 1px #ffffff33; }
+.cross-coupon span { padding: 2px 8px; border-radius: 999px; background: #ffffff24; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
+.cross-coupon strong { font-size: 22px; letter-spacing: -.02em; }
+.cross-coupon em { color: #d7e3fb; font-size: 12px; font-style: normal; }
+.cross-club-note { padding: 0 16px 16px; }
+
+/* ── 점주 POS: 골든타임 케어 · 크로스 쿠폰 ─────────────────────────────── */
+.pos-golden, .pos-cross { border-top: 2px solid var(--brand); padding-top: 24px; }
+.pos-golden .section-title, .pos-cross .section-title { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.switch { display: inline-flex; align-items: center; gap: 10px; padding: 5px 12px 5px 6px; border: 1px solid var(--line); border-radius: 999px; background: #eef1f5; color: var(--muted); font-size: 12px; font-weight: 750; flex: 0 0 auto; }
+.switch > span { position: relative; width: 44px; height: 26px; border-radius: 999px; background: #c4ccd8; transition: background .18s ease; }
+.switch > span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px #00000033; transition: transform .18s ease; }
+.switch.on { border-color: #bcd2ff; background: var(--brand-light); color: var(--brand-deep); }
+.switch.on > span { background: var(--brand); }
+.switch.on > span::after { transform: translateX(18px); }
+.golden-preview { display: grid; gap: 8px; margin: 14px 0; padding: 18px; border: 1px solid #dfe9fd; border-radius: 14px; background: #f4f8ff; }
+.golden-preview-head { display: flex; align-items: center; gap: 8px; }
+.golden-preview-head b { flex: 1; }
+.golden-preview-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--brand); color: #ffffff; flex: 0 0 auto; }
+.golden-preview-icon svg { width: 17px; height: 17px; }
+.golden-preview-message { color: var(--ink); font-size: 19px; font-weight: 650; line-height: 1.45; letter-spacing: -.02em; }
+.golden-rewards { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.golden-rewards .button.selected { border-color: #c9dbfc; background: var(--brand-light); color: var(--brand); }
+.golden-targets { display: grid; gap: 8px; margin-top: 10px; }
+.golden-target { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); }
+.golden-target > div:first-child { min-width: 0; }
+.golden-target b { display: block; }
+.golden-target small { display: block; color: var(--muted); font-size: 12px; }
+.golden-target-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.golden-target-actions .button { min-height: 42px; }
+.cross-club-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.cross-club-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px dashed var(--line); border-radius: 999px; background: #f7f9fc; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.cross-club-pill svg { width: 15px; height: 15px; }
+.cross-club-pill.on { border-style: solid; border-color: #c9dbfc; background: var(--brand-light); color: var(--brand-deep); }
+
+@media (max-width: 600px) {
+  .cross-reward { grid-template-columns: minmax(0, 1fr); }
+  .cross-coupon { grid-auto-flow: column; justify-content: center; gap: 10px; min-width: 0; padding: 12px; }
+  .golden-care-message { font-size: 16px; }
+  .golden-target { flex-wrap: wrap; }
+  .golden-target-actions { width: 100%; justify-content: flex-end; }
+}
