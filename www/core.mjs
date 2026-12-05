@@ -44,7 +44,45 @@ export function resetShopCatalog() {
 }
 
 const day = 24 * 60 * 60 * 1000;
-const couponDays = 30 * day;
+
+// 점주 구독 플랜. Free(0원)는 기본 적립·쿠폰·픽업 주문 확인까지, Tag&Go Pro(월 19,900원)는 재방문 매출 기능 전체를 엽니다.
+// 시연·체험을 위해 매장에 저장된 선택이 없으면 Pro로 시작하고, 점주가 Free ↔ Pro를 버튼 한 번으로 오갈 수 있습니다.
+export const planCatalog = {
+  free: { tier: "free", name: "Free", monthlyFee: 0, badge: "Free 체험" },
+  pro: { tier: "pro", name: "Tag&Go Pro", monthlyFee: 19900, badge: "Pro 이용 중" },
+};
+// 이 목록의 기능만 Pro 전용입니다. (기본 적립·쿠폰 사용·주문 확인은 Free)
+export const proPlanActions = ["autoDealSet", "autoDealRainDay", "autoDealPreview", "prepaidIssue", "prepaidUse", "lapsedCoupon", "campaignCreate", "campaignEdit", "campaignEnd"];
+
+export function shopPlan(state, shopId, now = Date.now()) {
+  const shop = getShop(shopId);
+  const saved = state.plans?.[shop.id];
+  const tier = saved?.tier === "free" ? "free" : "pro";
+  const trial = state.retentionTrials?.[shop.id];
+  return { ...planCatalog[tier], pro: tier === "pro", since: saved?.since ?? null, source: saved?.source ?? "default",
+    trialEndsAt: trial?.endsAt ?? null, trialActive: (trial?.endsAt ?? 0) > now };
+}
+
+export function setShopPlan(state, shopId, data = {}, now = Date.now()) {
+  const shop = getShop(shopId);
+  const tier = data.tier;
+  if (!Object.hasOwn(planCatalog, tier)) throw new Error("플랜을 다시 선택해 주세요.");
+  state.plans ??= {};
+  const current = shopPlan(state, shop.id, now);
+  if (current.tier === tier) return current;
+  if (tier === "pro" && data.source === "trial") {
+    // 14일 무료 체험: 재방문 혜택을 바로 만들 수 있도록 체험 기간도 함께 엽니다. 실제 청구는 없습니다.
+    state.retentionTrials ??= {};
+    if ((state.retentionTrials[shop.id]?.endsAt ?? 0) <= now) state.retentionTrials[shop.id] = { startedAt: now, endsAt: now + 14 * day, termsVersion: "trial-v1" };
+  }
+  state.plans[shop.id] = { tier, since: now, source: data.source === "trial" ? "trial" : "switch" };
+  return shopPlan(state, shop.id, now);
+}
+
+function requireProPlan(state, shopId, now) {
+  if (shopPlan(state, shopId, now).pro) return;
+  throw new Error("Tag&Go Pro에서 쓸 수 있는 기능이에요. 구독 플랜 화면에서 Pro로 전환해 주세요.");
+}const couponDays = 30 * day;
 // 점주가 픽업 주문을 거절할 때 고르는 사유. 고객 주문 화면에 그대로 표시된다.
 export const orderCancelReasons = { soldOut: "품절", ingredients: "재료 소진", closing: "매장 마감", busy: "주문 폭주", other: "기타" };
 
@@ -73,7 +111,7 @@ const getShop = id => {
 
 export function newState() {
   return { members: {}, tags: {}, transactions: {}, soldOut: {}, passes: {}, receipts: {}, orders: {}, campaigns: {}, campaignClaims: {}, campaignRedemptions: {},
-    prepaidPasses: {}, autoDeals: {}, lapsedCoupons: {} };
+    prepaidPasses: {}, autoDeals: {}, lapsedCoupons: {}, plans: {}, retentionTrials: {} };
 }
 
 export function createMember(state, name) {
@@ -335,6 +373,7 @@ function counterSummary(state, shopId) {
   const visits = members.map(member => member.activity.filter(entry => entry.shop === shopId && entry.type === "stamp").length -
     member.activity.filter(entry => entry.shop === shopId && entry.type === "cancel").length);
   return {
+    plan: shopPlan(state, shopId, now),
     campaigns: manageCampaign(state, getShop(shopId), "list", {}),
     retention: retentionOverview(state, shopId, now),
     roi: retentionRoi(state, shopId, now),
@@ -361,7 +400,14 @@ export function posAction(state, shopId, action, data) {
   const shop = getShop(shopId);
   const now = Date.now();
   if (action === "overview") return counterSummary(state, shopId);
-  if (action === "retentionTrial") return startRetentionTrial(state, shopId, data, now);
+  if (action === "plan") return shopPlan(state, shopId, now);
+  if (action === "planSet") return setShopPlan(state, shopId, data, now);
+  if (proPlanActions.includes(action)) requireProPlan(state, shopId, now);
+  if (action === "retentionTrial") {
+    const overview = startRetentionTrial(state, shopId, data, now);
+    setShopPlan(state, shopId, { tier: "pro", source: "pilot" }, now);
+    return overview;
+  }
   if (["autoDealSet", "autoDealRainDay", "autoDealPreview"].includes(action)) {
     if (action === "autoDealSet") return setAutoDeal(state, shopId, data, now);
     if (action === "autoDealRainDay") return setRainyDay(state, shopId, data, now);

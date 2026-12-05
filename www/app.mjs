@@ -964,6 +964,19 @@ document.addEventListener("click", event => {
         notice("체험 모드 점주 화면을 열었어요. 시연 고객으로 바로 눌러볼 수 있어요.");
         break;
       }
+      case "plan-set": {
+        const result = await posRequest("planSet", { tier: value });
+        await refresh();
+        notice(result.tier === "pro" ? "Tag&Go Pro로 전환했어요. 재방문 매출 기능이 모두 열렸어요." : "Free 플랜으로 전환했어요. 기본 적립·쿠폰 사용·픽업 주문 확인은 그대로 쓸 수 있어요.");
+        break;
+      }
+      case "plan-trial": {
+        await posRequest("planSet", { tier: "pro", source: "trial" });
+        closeDialog();
+        await refresh();
+        notice("Tag&Go Pro 14일 무료 체험을 시작했어요. 재방문 매출 기능이 모두 열렸어요.");
+        break;
+      }
       case "pos-tab": state.posTab = value; break;
       case "prepaid-issue": {
         const result = await posRequest("prepaidIssue", { tag: state.selectedTag, reference: state.prepaidIssueRef });

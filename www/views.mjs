@@ -22,6 +22,7 @@ const paths = {
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   tag: '<path d="M7 5h8l5 5-9 9-7-7z"/><circle cx="10" cy="9" r="1"/><path d="M17 3a5 5 0 0 1 4 4"/>',
   note: '<path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6"/>',
+  lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
 };
 export const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + paths[name] + '</svg>';
 export const html = value => String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -34,6 +35,33 @@ const sourceLabels = { nfc: "키링 적립", qr: "QR 적립", receipt: "사후 �
 const deadline = expiry => "D-" + Math.max(0, Math.ceil((expiry - Date.now()) / 86400000));
 
 export const button = (label, action, kind = "", attrs = "") => `<button type="button" class="button ${kind}" data-action="${action}" ${attrs}>${label}</button>`;
+
+// 점주 POS의 현재 구독 플랜. overview.plan 이 없으면(손님 화면 등) Pro로 그립니다.
+const planOf = state => state.overview?.plan ?? { tier: "pro", name: "Tag&Go Pro", monthlyFee: 19900, badge: "Pro 이용 중", pro: true };
+const planBadge = (state, kind = "") => {
+  const plan = planOf(state);
+  return `<button type="button" class="plan-badge ${plan.pro ? "pro" : "free"}${kind ? " " + kind : ""}" data-action="dialog" data-dialog="plan" aria-label="현재 플랜 ${plan.badge}. 구독 플랜 비교 열기">${icon(plan.pro ? "check" : "lock")}<span>${plan.badge}</span></button>`;
+};
+const planLockActions = () => button("Pro 플랜 보기", "dialog", "", 'data-dialog="plan"') + button("14일 무료 체험하기", "plan-trial", "secondary");
+// Free 상태에서 Pro 전용 탭 자리에 세우는 잠금 안내.
+const planLockSpecs = {
+  care: { label: "단골 케어", title: "단골 케어는 Tag&amp;Go Pro에서 열려요", points: [
+    "두 번째 방문·뜸해진 단골에게 앱 내 재방문 혜택 무제한 등록",
+    "이탈 단골 레이더로 원클릭 재방문 쿠폰 발송 (문자·발송 비용 0원)",
+    "혜택 수신에 동의한 고객에게만 발송"] },
+  deals: { label: "타임딜·캠페인", title: "자동 타임딜·재방문 캠페인은 Pro에서 열려요", points: [
+    "비 오는 날·한가한 시간에 자동으로 켜지는 타임딜",
+    "금액 할인·스탬프 +1 중 매장에 맞는 혜택 선택",
+    "재방문 캠페인 발급과 종료를 한 화면에서 관리"] },
+  report: { label: "마감 리포트", title: "점주 안심 마감 리포트는 Pro에서 열려요", points: [
+    "오늘 적립·쿠폰·회수권 차감·취소를 한 장으로 정리",
+    "짧은 시간 연속 적립·반복 취소 같은 이상 징후 알림"] },
+};
+const planLock = (state, spec) => `<section class="section pos-lock" aria-label="${spec.label} 잠금 안내">
+  <div class="section-title"><div><p class="eyebrow">TAG&amp;GO PRO</p><h2>${spec.title}</h2></div>${planBadge(state)}</div>
+  <div class="pos-lock-body"><span class="pos-lock-icon">${icon("lock")}</span><div><p class="pos-lock-lead"><b>Tag&amp;Go Pro에서 열려요</b> · <span class="nowrap">월 19,900원으로</span> 재방문 매출 확인하기</p><p class="small muted">Free 플랜에서도 기본 적립·쿠폰 사용·픽업 주문 확인은 그대로 쓸 수 있어요.</p></div></div>
+  <ul class="pos-lock-list">${spec.points.map(point => "<li>" + icon("check") + "<span>" + point + "</span></li>").join("")}</ul>
+  <div class="controls pos-lock-actions">${planLockActions()}</div></section>`;
 const navButton = (label, destination, kind = "") => button(label, "navigate", kind, 'data-page="' + destination + '"');
 const portrait = shop => `<span class="shop-icon ${shop.tone}" aria-hidden="true">${html(shop.initials)}</span>`;
 const brandPill = label => `<div class="brand-pill">${icon("mark")}<span>${html(label)}</span></div>`;
@@ -444,7 +472,10 @@ function roiCard(state) {
   const [year, month] = String(roi.month ?? "").split("-");
   const monthLabel = year && month ? Number(year) + "년 " + Number(month) + "월" : "이번 달";
   const settled = roi.contribution !== null && roi.contribution !== undefined;
-  const head = title => '<div class="pos-roi-head"><div><p class="pos-roi-eyebrow">TAG&amp;GO PRO · ' + monthLabel + ' 성과</p><h2>' + title + '</h2></div><span class="pos-roi-badge">추정</span></div>';
+  const head = (title, badge = '<span class="pos-roi-badge">추정</span>') => '<div class="pos-roi-head"><div><p class="pos-roi-eyebrow">TAG&amp;GO PRO · ' + monthLabel + ' 성과</p><h2>' + title + '</h2></div>' + badge + '</div>';
+  if (!planOf(state).pro) return '<section class="pos-roi pos-roi-locked" aria-label="이번 달 재방문 성과">' + head("Tag&amp;Go로 다시 온 손님", '<span class="pos-roi-locked-tag">Pro 전용</span>') +
+    '<div class="pos-roi-lock"><span class="pos-roi-lock-icon">' + icon("lock") + '</span><div><b>Tag&amp;Go Pro에서 열려요</b><span>월 19,900원으로 재방문 매출 확인하기</span></div></div>' +
+    '<div class="controls pos-roi-lock-actions">' + planLockActions() + '</div></section>';
   if (!roi.uses) return '<section class="pos-roi pos-roi-empty" aria-label="이번 달 재방문 성과">' + head("이번 달 재방문 성과") +
     '<p class="pos-roi-note">아직 이번 달 다시 방문 혜택 사용 기록이 없어요. 아래 <b>오늘의 고객 관리</b>에서 재방문 혜택을 만들면, 직원이 확인한 사용 기록으로 매달 성과를 계산해 드려요.</p></section>';
   const multiple = roi.multiple === null || roi.multiple === undefined ? "—" : roi.multiple > 0 ? "약 " + roi.multiple + "배" : "아직 회수 전";
@@ -463,6 +494,10 @@ function posPrepaidPanel(state) {
   const prepaid = state.overview?.prepaid ?? {};
   const passes = prepaid.passes ?? [];
   const identified = state.found?.status === "ready" && Boolean(state.receipt);
+  if (!planOf(state).pro) return `<section class="card panel pos-prepaid pos-prepaid-locked" id="pos-prepaid">
+    <div class="section-title"><h2>단골 10잔 회수권</h2><span class="pill warn">Pro 전용</span></div>
+    <div class="pos-lock-body"><span class="pos-lock-icon">${icon("lock")}</span><div><p class="pos-lock-lead"><b>Tag&amp;Go Pro에서 열려요</b> · <span class="nowrap">월 19,900원으로</span> 재방문 매출 확인하기</p><p class="small muted">선불 판매금은 그 자리에서 매장 매출로 남고, 차감은 적립과 별도로 관리해요.</p></div></div>
+    <div class="controls pos-lock-actions">${planLockActions()}</div></section>`;
   return `<section class="card panel pos-prepaid" id="pos-prepaid">
     <div class="section-title"><h2>단골 10잔 회수권</h2><span class="pill ${(prepaid.active ?? 0) ? "green" : ""}">선불</span></div>
     <p class="small muted">10잔 선불권을 발급하고 방문할 때 1잔씩 차감해요. 판매 금액은 그 자리에서 매장 매출로 남고, 회수권 차감은 스탬프 적립과 별도예요.</p>
@@ -549,11 +584,13 @@ function pos(state) {
     ${sale.reversible ? button("적립 취소", "confirm-reverse", "secondary", 'data-id="' + html(sale.id) + '"') : ""}</div>`).join("");
   const tab = ["counter", "care", "deals", "report"].includes(state.posTab) ? state.posTab : "counter";
   const tabButton = (id, label) => button(label, "pos-tab", tab === id ? "selected" : "", 'data-value="' + id + '" aria-pressed="' + (tab === id) + '"');
+  const plan = planOf(state);
+  const planBar = `<div class="pos-plan-bar ${plan.pro ? "pro" : "free"}">${planBadge(state)}<span class="small">${plan.pro ? "재방문 매출 기능 5종을 모두 쓰고 있어요." : "기본 적립·쿠폰·픽업 주문 확인만 쓰는 중이에요."}</span>${button(plan.pro ? "플랜 보기" : "Pro로 업그레이드", "dialog", "text", 'data-dialog="plan"')}</div>`;
   return brandPill("Tag&Go FOR CAFE POS") + heading(shop.name + " POS", "키링 태그로 적립하거나 픽업 주문을 바로 처리하세요.") +
     `<div class="controls pos-shortcuts">${button(icon("scan") + " 고객 조회 입력", "counter-focus", "secondary")}${button(icon("bell") + (soundEnabled ? " 주문 알림음 켜짐" : " 주문 알림음 꺼짐"), "toggle-sound", "secondary", 'aria-pressed="' + soundEnabled + '"')}</div>` +
     `${waiting.length ? '<div class="pos-order-alert" role="alert" aria-live="assertive"><span class="pos-order-alert-icon">' + icon("bell") + '</span><span><b>새 픽업 주문 ' + waiting.length + '건</b><small>접수 대기 중이에요. 새 주문이 들어오면 알림음과 배지로 알려 드려요.</small></span>' + button("접수 대기 보기", "focus-orders", "secondary") + '</div>' : ""}${roiCard(state)}` +
     `<div class="pos-metrics">${[["적립 고객", overview.customers ?? 0, "명"], ["재적립 고객", overview.returning ?? 0, "명"], ["사용 쿠폰", overview.usedCoupons ?? 0, "장"]].map(([label, count, unit]) => `<div class="card"><small>${label}</small><strong>${count}<small>${unit}</small></strong></div>`).join("")}</div>
-    <div class="segmented pos-tabs" role="tablist" aria-label="점주 POS 메뉴">${tabButton("counter", "카운터")}${tabButton("care", "단골 케어")}${tabButton("deals", "타임딜·캠페인")}${tabButton("report", "마감 리포트")}</div>
+    <div class="segmented pos-tabs" role="tablist" aria-label="점주 POS 메뉴">${tabButton("counter", "카운터")}${tabButton("care", "단골 케어")}${tabButton("deals", "타임딜·캠페인")}${tabButton("report", "마감 리포트")}</div>${planBar}
     ${tab === "counter" ? `<div class="grid two pos-panels">${scanPanel}
     <section class="card panel" id="pos-orders"><div class="section-title"><h2>픽업 주문${waiting.length ? " " + waiting.length : ""}</h2>${button("새로고침", "refresh", "text")}</div>
       ${orderRows || '<p class="muted small">처리할 픽업 주문이 없어요.</p>'}</section>
@@ -564,13 +601,13 @@ function pos(state) {
     <section class="card panel"><h2>메뉴 품절 관리</h2><div>${shop.menu.map(([name], index) => {
       const sold = catalog[shop.id]?.[index];
       return `<div class="row"><div><b>${html(name)}</b><small>${sold ? "품절" : "판매 중"}</small></div>${button(sold ? "판매 재개" : "품절 처리", "availability", "secondary", 'data-item="' + index + '"')}</div>`;
-    }).join("")}</div>${button("POS 로그아웃", "logout", "secondary")}</section></div>${posPrepaidPanel(state)}` : tab === "care" ? `${retentionPanel(state)}${posRadarPanel(state)}` : tab === "deals" ? `${posAutoDealPanel(state)}${campaignPanel(state)}` : posReportPanel(state)}`;
+    }).join("")}</div>${button("POS 로그아웃", "logout", "secondary")}</section></div>${posPrepaidPanel(state)}` : !plan.pro ? planLock(state, planLockSpecs[tab] ?? planLockSpecs.care) : tab === "care" ? `${retentionPanel(state)}${posRadarPanel(state)}` : tab === "deals" ? `${posAutoDealPanel(state)}${campaignPanel(state)}` : posReportPanel(state)}`;
 }
 
 function posShell(state) {
   return `<header class="site-header pos-header"><div class="topbar">
     <span class="brand"><span class="brand-mark">${icon("mark")}</span><span class="brand-copy"><span class="brand-name">Tag&amp;Go</span><span class="brand-tag">FOR CAFE POS</span></span></span>
-    <div class="top-actions"><span class="mode">점주 전용 화면</span></div></div></header><main id="main">${pos(state)}</main>
+    <div class="top-actions">${planBadge(state, "header")}<span class="mode">점주 전용 화면</span></div></div></header><main id="main">${pos(state)}</main>
     <footer class="site-footer"><span class="footer-brand">${icon("mark")}Tag&amp;Go POS</span><span>카운터 전용 화면</span></footer>`;
 }
 
@@ -596,6 +633,26 @@ export function dialogContent(state) {
   const shop = shopById(state.shop);
   const coupon = state.profile?.coupons.find(entry => entry.id === dialog.id);
   switch (dialog.kind) {
+    case "plan": {
+      const plan = planOf(state);
+      const freePoints = ["NFC·QR 스탬프 적립과 쿠폰 사용", "카운터 픽업 주문 확인·처리", "메뉴 품절 관리와 사후 적립 코드", "최근 적립·방문 고객 수 확인"];
+      const proPoints = [
+        ["이번 달 재방문 순매출 ROI", "혜택 사용 기록으로 순매출과 구독료 대비 배수를 계산해요."],
+        ["단골 10잔 선불 회수권", "선불 판매금은 그 자리에서 매출로, 차감은 적립과 별도로 관리해요."],
+        ["자동 타임딜", "비 오는 날·한가한 시간에 손님 홈 배너와 쿠폰이 자동으로 켜져요."],
+        ["이탈 단골 레이더", "오래 안 온 단골에게 앱 내 재방문 쿠폰을 원클릭으로 보내요."],
+        ["점주 안심 마감 리포트", "적립·쿠폰·회수권·취소와 이상 징후를 하루 마감에 정리해요."],
+      ];
+      const planCta = tier => plan.tier === tier ? '<p class="plan-current">' + icon("check") + ' 현재 이용 중</p>'
+        : tier === "pro" ? button("14일 무료 체험 시작", "plan-trial", "wide") + button("바로 Pro로 전환", "plan-set", "text wide", 'data-value="pro"')
+        : button("Free로 전환", "plan-set", "secondary wide", 'data-value="free"');
+      return ["구독 플랜", `<div class="plan-compare">
+        <article class="plan-card${plan.pro ? "" : " current"}"><p class="plan-name">Free</p><p class="plan-price">0원</p><p class="plan-detail">평생 무료 · 기본 적립과 픽업 확인</p>
+          <ul class="plan-list">${freePoints.map(point => "<li>" + icon("check") + "<span>" + point + "</span></li>").join("")}</ul>${planCta("free")}</article>
+        <article class="plan-card pro${plan.pro ? " current" : ""}"><span class="plan-recommend">추천</span><p class="plan-name">Tag&amp;Go Pro</p><p class="plan-price">월 19,900원</p><p class="plan-detail">14일 무료 체험 · 언제든 해지</p>
+          <ul class="plan-list pro">${proPoints.map(([title, detail]) => "<li>" + icon("check") + "<span><b>" + title + "</b><small>" + detail + "</small></span></li>").join("")}</ul>${planCta("pro")}</article></div>
+        <p class="small muted plan-note">지금은 <b>${plan.badge}</b> 상태예요. 이 화면에서 Free ↔ Pro를 버튼 한 번으로 오가며 잠금 화면과 해금 화면을 모두 확인할 수 있어요. 19,900원은 시연 가격이고 실제 청구는 없어요.</p>`];
+    }
     case "retention-trial": {
       const trial = state.overview.retention?.trial;
       return ["Tag&Go Pro 유료 파일럿", `<div class="pilot-plan-box"><div class="retention-brand"><span class="retention-logo">${icon("mark")}</span><strong>Tag&amp;Go Pro</strong><span class="pill green">월 19,900원</span></div><p class="small muted">두 번째 방문·단골 재방문 혜택을 직접 만들고 성과를 확인할 수 있는 점주 전용 플랜이에요.</p><ul class="pilot-benefits"><li>두 번째 방문 / 뜸해진 단골 재방문 혜택 무제한 등록</li><li>재방문 혜택 유입 수수료 0원</li><li>매장 이용 고객·재방문 현황 실시간 조회</li></ul></div><p class="small muted">현재 파일럿 테스트 환경에서는 실제 카드 청구 없이 확인 후 즉시 활성화되며, 종료 후에도 기본 적립과 기존 발급 쿠폰은 유지돼요.</p>` + (trial?.status === 'available' ? '<form class="form" data-form="retention-trial"><label class="checkbox-label"><input name="accepted" type="checkbox" required>Tag&amp;Go Pro 유료 파일럿 이용 조건을 확인했습니다</label><button class="button" type="submit">유료 파일럿 시작하기</button></form>' : '<p class="status green">' + (trial?.status === 'active' ? 'Tag&amp;Go Pro 유료 파일럿을 이용 중이에요. ' + dateTime.format(trial.endsAt) + '까지 재방문 혜택을 만들 수 있어요.' : '유료 파일럿 이용 기간이 종료됐어요.') + '</p>')];

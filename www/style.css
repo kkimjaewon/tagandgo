@@ -459,9 +459,6 @@ textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
   .join-image { min-height: 133px; }
   .pos-metrics { gap: 6px; }
   .pos-metrics .card { padding: 9px; }
-  .pos-roi { padding: 16px; }
-  .pos-roi-main { grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .pos-roi-hero strong { font-size: 26px; }
   .saved-menu-icon { display: none; }
   .saved-menu-actions { flex-direction: column; gap: 0; }
   .cart-panel { align-items: flex-start; }
@@ -469,10 +466,6 @@ textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 }
 @media (max-width: 360px) {
   .wallet-controls { grid-template-columns: 1fr; }
-  .pos-roi { padding: 14px; }
-  .pos-roi-chips > div { padding: 7px 8px; }
-  .pos-roi-chips b { font-size: 15px; }
-  .pos-roi-hero strong { font-size: 24px; }
   main { padding-inline: 20px; }
   .topbar { padding-inline: 20px; gap: 7px; }
   .brand { font-size: 18px; gap: 7px; }
@@ -579,3 +572,79 @@ textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
   .time-deal-row { align-items: flex-start; flex-direction: column; }
   .time-deal-row .button { align-self: flex-start; }
 }
+
+/* 점주 POS 이번 달 재방문 ROI 카드의 모바일 레이아웃.
+   이 카드의 기본 규칙이 파일 뒤쪽에 있어 앞선 미디어 쿼리를 덮어쓰므로, 반응형 규칙을 기본 규칙 다음에 둡니다. */
+@media (max-width: 720px) {
+  .pos-roi { gap: 12px; padding: 16px; }
+  .pos-roi-main { grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: stretch; }
+  .pos-roi-hero strong { font-size: 26px; }
+  .pos-roi-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .pos-roi-eyebrow, .pos-roi-head h2 { word-break: keep-all; overflow-wrap: normal; }
+  .pos-roi-chips > div { padding: 9px 8px; }
+  .pos-roi-chips small { font-size: 11px; word-break: keep-all; overflow-wrap: normal; }
+  .pos-roi-chips b { font-size: 17px; white-space: nowrap; overflow-wrap: normal; }
+  .pos-roi-chips em { word-break: keep-all; overflow-wrap: normal; }
+}
+@media (max-width: 380px) {
+  .pos-roi { padding: 14px; }
+  .pos-roi-hero strong { font-size: 24px; }
+  .pos-roi-eyebrow { font-size: 10px; letter-spacing: .06em; }
+  .pos-roi-chips { gap: 6px; }
+  .pos-roi-chips > div { padding: 8px 6px; }
+  .pos-roi-chips small, .pos-roi-chips em { font-size: 10.5px; }
+  .pos-roi-chips b { font-size: 15.5px; }
+}
+
+/* 점주 구독 플랜: 현재 플랜 배지 · Pro 전용 잠금 안내 · Free/Pro 비교 화면 */
+.plan-badge { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 4px 10px; border: 1px solid transparent; border-radius: 999px; background: #ffffff; font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.plan-badge svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.plan-badge.pro { border-color: #bfe0d4; background: var(--soft-green); color: var(--green); }
+.plan-badge.free { border-color: #efdcc2; background: #faf0e2; color: #8a5a12; }
+.plan-badge.header { margin-right: 2px; }
+.pos-plan-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #f8faff; }
+.pos-plan-bar .small { order: 3; flex: 1 1 100%; min-width: 0; margin: 0; color: var(--muted); font-size: 12px; word-break: keep-all; }
+.pos-roi-locked-tag { flex: 0 0 auto; padding: 3px 10px; border: 1px solid #ffffff59; border-radius: 999px; color: #ffffff; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.pos-plan-bar.free { border-color: #efdcc2; background: #fffaf2; }
+.pos-lock { padding: 18px; border: 1px solid #c9dbfc; border-radius: 14px; background: linear-gradient(180deg, #f6faff 0%, #eef4ff 100%); }
+.pos-lock .section-title { margin-bottom: 10px; gap: 10px; flex-wrap: wrap; }
+.pos-lock .section-title h2 { font-size: 18px; }
+.pos-lock-body { display: flex; align-items: flex-start; gap: 10px; }
+.pos-lock-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--brand-light); color: var(--brand); flex: 0 0 auto; }
+.pos-lock-icon svg { width: 20px; height: 20px; }
+.pos-lock-lead { margin: 1px 0 3px; color: var(--brand-deep); font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.pos-lock-lead b { color: var(--brand); }
+.pos-lock-lead .nowrap { white-space: nowrap; }
+.pos-lock-body .small { margin: 0; word-break: keep-all; }
+.pos-lock-list { margin: 12px 0; padding: 0; list-style: none; display: grid; gap: 7px; color: var(--brand-deep); font-size: 13px; }
+.pos-lock-list li { display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 7px; align-items: start; }
+.pos-lock-list svg { width: 16px; height: 16px; margin-top: 1px; color: var(--green); }
+.pos-lock-actions { flex-wrap: wrap; gap: 8px; }
+.pos-prepaid-locked { display: grid; gap: 12px; }
+.pos-roi-locked .pos-roi-lock { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px dashed #ffffff66; border-radius: 10px; background: #ffffff14; }
+.pos-roi-lock-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #ffffff26; color: #ffffff; flex: 0 0 auto; }
+.pos-roi-lock-icon svg { width: 19px; height: 19px; }
+.pos-roi-lock b { display: block; color: #ffffff; font-size: 14px; }
+.pos-roi-lock span { display: block; color: #d7e3fb; font-size: 12px; word-break: keep-all; }
+.pos-roi-lock-actions .button { background: #ffffff; border-color: #ffffff; color: var(--brand); }
+.pos-roi-lock-actions .button.secondary { background: #ffffff1f; border-color: #ffffff66; color: #ffffff; }
+.plan-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.plan-card { position: relative; display: grid; gap: 4px; align-content: start; padding: 18px 14px 14px; border: 1px solid var(--line); border-radius: 14px; background: #ffffff; }
+.plan-card.current { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.plan-card.pro { border-color: #9dc3ff; background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%); }
+.plan-recommend { position: absolute; top: -9px; right: 12px; padding: 2px 9px; border-radius: 999px; background: var(--brand); color: #ffffff; font-size: 11px; font-weight: 700; }
+.plan-name { margin: 0; color: var(--brand-deep); font-size: 15px; font-weight: 800; }
+.plan-price { margin: 2px 0 0; color: var(--brand-deep); font-size: 22px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.plan-detail { margin: 0 0 4px; color: var(--muted); font-size: 12px; word-break: keep-all; }
+.plan-list { margin: 4px 0 8px; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 12.5px; color: var(--brand-deep); }
+.plan-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
+.plan-list svg { width: 15px; height: 15px; margin-top: 1px; color: var(--green); }
+.plan-list b { display: block; font-size: 12.5px; line-height: 1.35; }
+.plan-list small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.4; word-break: keep-all; }
+.plan-current { display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 0; color: var(--green); font-size: 12.5px; font-weight: 700; }
+.plan-current svg { width: 15px; height: 15px; }
+.plan-card .button.wide + .button.wide { margin-top: 6px; }
+.plan-note { margin: 2px 0 0; line-height: 1.55; word-break: keep-all; }
+@media (max-width: 460px) { .plan-compare { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 540px) { .site-header.pos-header .mode { display: none; } .plan-badge.header { font-size: 11.5px; padding: 3px 8px; } }
+
