@@ -243,3 +243,45 @@ test("merchant setup, private credentials, custom catalog and persisted transact
     rmSync(directory,{recursive:true});
   }
 });
+
+test("member self keyring, rejection reason and reward pickup work through the HTTP API", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "taggo-http-")), database = join(directory, "state.sqlite"), servers = [];
+  try {
+    const server = await start(database);
+    servers.push(server);
+    const customer = (await request(server, "/api/join", { name: "HTTP 키링 고객" })).body;
+    const registered = await request(server, "/api/member", { action: "registerTag", tag: "04a2b3c4" }, customer.token);
+    assert.equal(registered.status, 200);
+    assert.equal(registered.body.tag, "04A2B3C4");
+    assert.equal(registered.body.hasTag, true);
+    assert.equal((await request(server, "/api/member", { action: "lock", locked: true }, customer.token)).body.locked, true);
+    assert.equal((await request(server, "/api/member", { action: "lock", locked: false }, customer.token)).body.locked, false);
+    assert.equal((await request(server, "/api/member", { action: "registerTag", tag: "!" }, customer.token)).status, 400);
+
+    const staff = (await request(server, "/api/pos", { shop: "pando", pin: "672510" })).body;
+    assert.equal((await request(server, "/api/counter", { action: "identify", tag: "04A2B3C4" }, staff.token)).body.status, "ready");
+    const stamped = await request(server, "/api/counter", { action: "stamp", tag: "04A2B3C4", qty: 8, reference: newReference() }, staff.token);
+    assert.deepEqual(stamped.body, { stamps: 0, earned: 1 });
+    const coupon = (await request(server, "/api/member", { action: "profile" }, customer.token)).body.coupons[0];
+    assert.equal(coupon.kind, "reward");
+    const quote = (await request(server, "/api/member", { action: "quoteOrder", shop: "pando", lines: [{ item: 0, qty: 1 }] }, customer.token)).body;
+    assert.equal(quote.coupon.id, coupon.id);
+    assert.equal(quote.total, 0);
+    const placed = (await request(server, "/api/member", { action: "order", shop: "pando", lines: [{ item: 0, qty: 1 }],
+      reference: newReference(), coupon: coupon.id, expectedTotal: 0 }, customer.token)).body.orders[0];
+    assert.equal((await request(server, "/api/counter", { action: "orderStatus", id: placed.id, status: "cancelled", reason: "closing" }, staff.token)).status, 200);
+    const cancelled = (await request(server, "/api/member", { action: "profile" }, customer.token)).body.orders[0];
+    assert.equal(cancelled.cancelReason, "매장 마감");
+    assert.equal(cancelled.cancelledBy, "shop");
+    const released = (await request(server, "/api/member", { action: "profile" }, customer.token)).body.coupons[0];
+    assert.equal(released.reservedOrder, undefined);
+    assert.equal(released.used, null);
+  } finally {
+    await Promise.all(servers.map(async server => {
+      const exited = once(server.child, "exit");
+      server.child.kill();
+      await exited;
+    }));
+    rmSync(directory, { recursive: true });
+  }
+});

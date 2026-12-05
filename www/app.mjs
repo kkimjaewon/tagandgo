@@ -1,4 +1,4 @@
-import { shops, setShopCatalog, resetShopCatalog, memberAction, posAction, newReference, demoState, seedDemoHistory, seedDemoRetention } from "./core.mjs";
+import { shops, setShopCatalog, resetShopCatalog, memberAction, posAction, newReference, demoState, seedDemoHistory, seedDemoRetention, orderCancelReasons } from "./core.mjs";
 import { shell, cafeResults, dialogContent, usableCoupons, orderLabels, icon, matchingShops, html } from "./views.mjs";
 import { seedDemoCampaigns } from "./campaigns.mjs";
 import { quoteRepeatOrder, quoteSavedMenu } from "./customer.mjs";
@@ -48,6 +48,7 @@ const state = {
   features: initialServer ? [] : ["pickup-coupons-v1", "saved-menus-v1", "retention-v1"], orderQuote: null, orderCoupons: {}, savedMenuSource: null,
   retentionSegment: "second",
   soundEnabled: storage.read("taggo-pos-sound", true),
+  registering: false,
 };
 let busy = false;
 let polling = false;
@@ -129,17 +130,24 @@ function stampFeedback(qty) {
 }
 
 function updateProfile(profile) {
+  const previousProfile = state.profile;
   const nextStamp = stampKey(profile);
-  const sameMember = state.profile?.code === profile?.code;
+  const sameMember = previousProfile?.code === profile?.code;
   const received = sameMember && nextStamp && nextStamp !== lastStamp;
   const couponUsed = sameMember && profile?.coupons.some(coupon => coupon.used &&
-    !state.profile?.coupons.some(previous => previous.id === coupon.id && previous.used));
+    !previousProfile?.coupons.some(previous => previous.id === coupon.id && previous.used));
+  // 기준 스탬프를 채워 새로 발급된 무료 음료 쿠폰은 화면에서 바로 축하하고 픽업으로 이어 준다.
+  const earnedRewards = sameMember ? (profile?.coupons ?? []).filter(coupon => coupon.kind === "reward" && coupon.issuedAt &&
+    !previousProfile?.coupons.some(previous => previous.id === coupon.id)) : [];
   state.profile = profile;
   lastStamp = nextStamp;
   if (state.dialog?.kind === "pass" && (received || couponUsed)) closeDialog();
   if (couponUsed && state.page !== "pos") notice("쿠폰을 사용했어요.");
   if (received && state.page !== "pos") {
     stampFeedback(profile.activity.find(entry => entry.type === "stamp").qty);
+  }
+  if (earnedRewards.length && state.page !== "pos" && !state.dialog) {
+    openDialog("reward-earned", earnedRewards[earnedRewards.length - 1].id);
   }
 }
 
@@ -444,6 +452,8 @@ function render() {
   if (serverDetailsOpen && state.page === "account") root.querySelector("details.settings").open = true;
   if (retentionDetailsOpen && state.page === "pos") root.querySelector(".retention-details").open = true;
   if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
+  const waitingOrders = state.page === "pos" && state.staff ? (state.overview.orders ?? []).filter(order => order.status === "submitted").length : 0;
+  document.title = waitingOrders ? "(" + waitingOrders + ") Tag&Go POS" : "Tag&Go · 동네 카페 멤버십";
   renderCafeMap();
   renderDialog();
   if (stampFocusRequested) {
@@ -552,6 +562,18 @@ document.addEventListener("submit", event => {
         setMember(await api("/api/join", data));
         notice("스탬프북을 만들었어요.");
         break;
+      case "register-tag":
+        updateProfile(await memberRequest("registerTag", { tag: data.tag }));
+        state.registering = false;
+        notice("키링을 내 계정에 등록했어요.");
+        break;
+      case "reject-order": {
+        await posRequest("orderStatus", { id: state.dialog.id, status: "cancelled", reason: data.reason, reasonNote: data.reasonNote ?? "" });
+        closeDialog();
+        notice("픽업 주문을 거절했어요. 사유: " + (orderCancelReasons[data.reason] ?? "매장 사정"));
+        await afterCounterAction();
+        break;
+      }
       case "retention-trial":
         await posRequest("retentionTrial", { accepted: data.accepted === "on" });
         closeDialog();
@@ -859,8 +881,46 @@ document.addEventListener("click", event => {
       case "lock":
         state.profile = await memberRequest("lock", { locked: !state.profile.locked });
         closeDialog();
-        notice(state.profile.locked ? "키링을 잠갔어요." : "키링 잠금을 해제했어요.");
+        notice(state.profile.locked ? "키링을 잠갔어요. 적립과 쿠폰은 계정에 그대로 있어요." : "키링 잠금을 해제했어요.");
         break;
+      case "nfc-register": {
+        if (!native) throw new Error("휴대폰 NFC는 Tag&Go 앱에서 쓸 수 있어요. 아래 키링 ID 직접 입력으로도 등록할 수 있어요.");
+        const message = native.startScan();
+        state.registering = message.startsWith("15초");
+        notice(message);
+        break;
+      }
+      case "cancel-register":
+        state.registering = false;
+        notice("키링 등록을 취소했어요.");
+        break;
+      case "demo-tag": {
+        const tag = "TAG" + Math.random().toString(16).slice(2, 10).toUpperCase().padEnd(8, "0");
+        updateProfile(await memberRequest("registerTag", { tag }));
+        notice("체험용 키링 " + tag + "을 등록했어요.");
+        break;
+      }
+      case "reward-pickup": {
+        const coupon = state.profile?.coupons.find(entry => entry.id === id);
+        if (!coupon) throw new Error("쿠폰을 다시 확인해 주세요.");
+        const cafe = shops.find(entry => entry.id === coupon.shop);
+        if (!cafe) throw new Error("매장 정보를 확인해 주세요.");
+        if (state.catalog[cafe.id]?.[coupon.item ?? 0]) throw new Error(cafe.menu[coupon.item ?? 0][0] + " 메뉴가 품절됐어요. 매장에 문의해 주세요.");
+        closeDialog();
+        state.shop = cafe.id;
+        state.orderReference = "";
+        state.cart[cafe.id] = { ...(state.cart[cafe.id] ?? {}), [coupon.item ?? 0]: 1 };
+        delete state.orderCoupons[cafe.id];
+        await navigate("shop");
+        await prepareOrderQuote();
+        state.dialog = { kind: "order", id: "" };
+        notice("무료 음료를 담고 쿠폰을 미리 적용했어요. 픽업 요청만 남았어요.");
+        break;
+      }
+      case "focus-orders": {
+        root.querySelector("#pos-orders")?.scrollIntoView({ block: "start", behavior: "smooth" });
+        break;
+      }
       case "recover-key": {
         const result = await memberRequest("recovery");
         state.profile = result.profile;
@@ -901,6 +961,7 @@ document.addEventListener("click", event => {
         break;
       case "order-step":
         if (value === "pickedUp" && state.overview.orders.find(order => order.id === id)?.couponId) { openDialog("complete-pickup", id); break; }
+        if (value === "cancelled") { openDialog("reject-order", id); break; }
         await posRequest("orderStatus", { id, status: value });
         notice(orderLabels[value] + " 상태로 변경했어요.");
         await afterCounterAction();
@@ -968,6 +1029,14 @@ dialog.addEventListener("cancel", event => {
 });
 
 window.tagGoRead = value => {
+  if (state.registering) {
+    state.registering = false;
+    run(async () => {
+      updateProfile(await memberRequest("registerTag", { tag: value }));
+      notice("키링을 내 계정에 등록했어요.");
+    });
+    return;
+  }
   if (state.page === "pos" && state.staff && !state.dialog) run(() => scan(value));
 };
 let buffer = "";
@@ -1001,7 +1070,7 @@ render();
 if (state.server) run(refresh);
 setInterval(updateTimer, 1000);
 setInterval(async () => {
-  if (document.hidden || !state.server || busy || polling || (state.dialog && state.dialog.kind !== "pass") ||
+  if ((document.hidden && !(state.page === "pos" && state.staff)) || !state.server || busy || polling || (state.dialog && state.dialog.kind !== "pass") ||
       document.activeElement?.matches("input, select, textarea")) return;
   const before = changes;
   const counter = state.page === "pos" && state.staff;

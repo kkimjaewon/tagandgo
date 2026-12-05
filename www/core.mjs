@@ -44,6 +44,8 @@ export function resetShopCatalog() {
 
 const day = 24 * 60 * 60 * 1000;
 const couponDays = 30 * day;
+// 점주가 픽업 주문을 거절할 때 고르는 사유. 고객 주문 화면에 그대로 표시된다.
+export const orderCancelReasons = { soldOut: "품절", ingredients: "재료 소진", closing: "매장 마감", busy: "주문 폭주", other: "기타" };
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, "0")).join("");
 export const newReference = () => token().slice(0, 24);
 const normalizeTag = value => String(value ?? "").trim().replace(/[: -]/g, "").toUpperCase();
@@ -76,7 +78,7 @@ export function createMember(state, name) {
 }
 
 const profileOf = (state, member) => ({
-  name: member.name, code: member.code, hasTag: Boolean(member.tag), locked: member.locked,
+  name: member.name, code: member.code, hasTag: Boolean(member.tag), tag: member.tag ?? null, locked: member.locked,
   hasRecovery: Boolean(member.recovery), stamps: member.stamps, coupons: member.coupons.map(coupon => {
     const order = heldCouponOrder(state, member, coupon.id);
     return order ? { ...coupon, reservedOrder: order.id } : coupon;
@@ -91,8 +93,17 @@ const entries = (object, key) => Object.prototype.hasOwnProperty.call(object, ke
 const memberForCode = (state, code) => Object.values(state.members).find(member => member.code === code);
 const normalizeCode = value => String(value ?? "").trim().toUpperCase().replace(/\s/g, "");
 const activeCoupon = (coupon, now) => !coupon.used && !coupon.voided && coupon.expires > now && (!coupon.startsAt || coupon.startsAt <= now);
-const orderDetails = ({ id, shop, time, lines, total, status, note = "", subtotal = total, discountAmount = 0, couponId = "", couponTitle = "", couponType = "", stampQty }) =>
-  ({ id, shop, time, lines, total, status, note, subtotal, discountAmount, couponId, couponTitle, couponType, stampQty });
+const orderDetails = ({ id, shop, time, lines, total, status, note = "", subtotal = total, discountAmount = 0, couponId = "", couponTitle = "", couponType = "", stampQty, cancelReason = "", cancelReasonCode = "", cancelReasonNote = "", cancelledBy = "", cancelledAt = null }) =>
+  ({ id, shop, time, lines, total, status, note, subtotal, discountAmount, couponId, couponTitle, couponType, stampQty, cancelReason, cancelReasonCode, cancelReasonNote, cancelledBy, cancelledAt });
+
+// 점주 거절 사유는 정해진 목록만 받고, 비우면 사유 없이 취소로 기록한다.
+function cancelReasonOf(data) {
+  if (data.reason === undefined || data.reason === null || data.reason === "") return null;
+  if (typeof data.reason !== "string" || !Object.hasOwn(orderCancelReasons, data.reason)) throw new Error("취소 사유를 확인해 주세요.");
+  const note = data.reasonNote === undefined || data.reasonNote === null ? "" : data.reasonNote;
+  if (typeof note !== "string" || note.trim().length > 60) throw new Error("취소 사유는 60자 이내로 입력해 주세요.");
+  return { code: data.reason, label: orderCancelReasons[data.reason], note: note.trim() };
+}
 
 export function recoverMember(state, value) {
   const key = normalizeCode(value).replace(/-/g, "");
@@ -184,11 +195,30 @@ export function memberAction(state, secret, action, data) {
     if (order.status === "cancelled") return profileOf(state, member);
     if (order.status !== "submitted") throw new Error("매장이 접수한 주문은 매장에 문의해 주세요.");
     order.status = "cancelled";
+    order.cancelReason = "고객이 직접 취소했어요";
+    order.cancelReasonCode = "customer";
+    order.cancelledBy = "member";
+    order.cancelledAt = now;
+    return profileOf(state, member);
+  }
+  if (action === "registerTag") {
+    // 고객 앱에서 휴대폰 NFC로 읽은 키링을 내 계정에 바로 등록한다.
+    const tag = tagOf(data.tag);
+    state.tags ??= {};
+    const owner = entries(state.tags, tag);
+    if (owner && owner !== secret) throw new Error("다른 계정에 등록된 키링이에요. 매장에 문의해 주세요.");
+    if (member.tag === tag) { member.locked = false; return profileOf(state, member); }
+    if (member.tag && !member.locked) throw new Error("키링을 교체하려면 먼저 분실 잠금을 해 주세요.");
+    if (member.tag) delete state.tags[member.tag];
+    member.tag = tag;
+    member.locked = false;
+    state.tags[tag] = secret;
     return profileOf(state, member);
   }
   if (action === "lock") {
-    if (!member.tag) throw new Error("먼저 매장에서 키링을 등록해 주세요.");
-    member.locked = data.locked === true;
+    if (typeof data.locked !== "boolean") throw new Error("잠금 상태를 확인해 주세요.");
+    if (!member.tag) throw new Error("먼저 키링을 등록해 주세요.");
+    member.locked = data.locked;
   } else if (action !== "profile") {
     throw new Error("요청을 확인해 주세요.");
   }
@@ -242,10 +272,13 @@ function grant(state, member, shop, qty, key, source, now) {
   const earned = Math.floor(total / shop.goal);
   member.stamps[shop.id] = total % shop.goal;
   const coupons = [];
+  const drink = shop.menu[0];
   for (let index = 0; index < earned; index++) {
     const id = newReference();
     coupons.push(id);
-    member.coupons.push({ id, shop: shop.id, expires: now + couponDays, used: null });
+    // 기준 스탬프를 채운 즉시 쿠폰함에 들어가는 무료 음료 교환권. 픽업 주문에서 바로 추천된다.
+    member.coupons.push({ id, shop: shop.id, kind: "reward", title: shop.reward, item: 0, itemName: drink[0],
+      price: drink[1], discountAmount: drink[1], stampGoal: shop.goal, issuedAt: now, expires: now + couponDays, used: null });
   }
   member.activity.unshift({ shop: shop.id, time: now, qty, type: "stamp", source });
   const result = { stamps: member.stamps[shop.id], earned };
@@ -352,6 +385,14 @@ export function posAction(state, shopId, action, data) {
     if (order.status === data.status) return { status: order.status };
     const next = { submitted: ["preparing", "cancelled"], preparing: ["ready", "cancelled"], ready: ["pickedUp", "cancelled"] };
     if (!next[order.status]?.includes(data.status)) throw new Error("주문 단계가 바뀌었어요. 주문을 다시 확인해 주세요.");
+    if (data.status === "cancelled") {
+      const reason = cancelReasonOf(data);
+      order.cancelReason = reason?.label ?? "매장 사정으로 취소";
+      order.cancelReasonCode = reason?.code ?? "shop";
+      order.cancelReasonNote = reason?.note ?? "";
+      order.cancelledBy = "shop";
+      order.cancelledAt = now;
+    }
     if (data.status === "pickedUp") {
       const member = memberForCode(state, order.member);
       if (!member) throw new Error("주문의 고객을 확인해 주세요.");

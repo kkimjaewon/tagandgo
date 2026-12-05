@@ -15,8 +15,8 @@ const merchant = bundleAndroidPage({ role: "merchant" });
 test("the customer APK page opens the customer app with the Tag&Go identity", () => {
   assert.match(customer, /<meta name="taggo-app-role" content="customer">/);
   assert.doesNotMatch(customer, /content="pos"/);
-  assert.match(customer, /--brand: #355952/);
-  assert.match(customer, /--brand-light: #ebf3ef/);
+  assert.match(customer, /--brand: #0046c7/);
+  assert.match(customer, /--brand-light: #edf3ff/);
   assert.match(customer, /<span class="brand-name">Tag&amp;Go<\/span>/);
   assert.doesNotMatch(customer, /<span class="brand-name">MOA<\/span>/);
   assert.match(customer, /동네 카페 멤버십을 불러오는 중이에요/);
@@ -24,7 +24,7 @@ test("the customer APK page opens the customer app with the Tag&Go identity", ()
 
 test("the merchant APK page opens the POS screen with the same bundle", () => {
   assert.match(merchant, /<meta name="taggo-app-role" content="pos">/);
-  assert.match(merchant, /--brand: #355952/);
+  assert.match(merchant, /--brand: #0046c7/);
   assert.match(merchant, /<span class="brand-name">Tag&amp;Go<\/span>/);
   // The role marker is what makes www/app.mjs start on the POS page and drop the customer tabs.
   const app = read("www/app.mjs");
@@ -109,7 +109,7 @@ test("the shared web source keeps the December features with the Tag&Go identity
   const app = read("www/app.mjs");
   const views = read("www/views.mjs");
   const html = read("www/index.html");
-  assert.match(css, /--brand: #355952;/);
+  assert.match(css, /--brand: #0046c7;/);
   assert.match(app, /function renderCafeMap\(\)/);
   assert.match(app, /function playOrderChime\(\)/);
   assert.match(app, /function normalizeReaderInput\(raw\)/);
@@ -118,4 +118,14 @@ test("the shared web source keeps the December features with the Tag&Go identity
   assert.match(html, /id="cafe-map"|leaflet@1\/9\/4|leaflet@1\.9\.4/);
   assert.match(html, /<title>Tag&amp;Go · 동네 카페 멤버십<\/title>/);
   assert.match(html, /name="taggo-app-role" content="customer"/);
+  // 키링 셀프 등록·분실 잠금, 픽업 주문 실시간 알림·거절 사유, 스탬프 달성 무료 쿠폰
+  assert.match(views, /data-form="register-tag"/);
+  assert.match(views, /"nfc-register"/);
+  assert.match(views, /pos-order-alert/);
+  assert.match(views, /data-form="reject-order"/);
+  assert.match(views, /reward-earned/);
+  assert.match(views, /reward-pickup/);
+  assert.match(app, /earnedRewards/);
+  assert.match(app, /state\.registering/);
+  assert.match(css, /\.pos-order-alert/);
 });

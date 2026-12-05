@@ -1,4 +1,4 @@
-import { shops } from "./core.mjs";
+import { shops, orderCancelReasons } from "./core.mjs";
 import { campaignTypes } from "./campaigns.mjs";
 import { rankStampBooks, filterBenefits, selectHomeDeals } from "./customer.mjs";
 
@@ -39,6 +39,7 @@ const brandPill = label => `<div class="brand-pill">${icon("mark")}<span>${html(
 const heading = (title, detail = "") => `<header class="page-head"><h1>${html(title)}</h1>${detail ? '<p>' + html(detail) + '</p>' : ""}</header>`;
 const empty = (message, action = "") => `<div class="empty card">${icon("mark")}<p>${message}</p>${action}</div>`;
 const couponTitle = coupon => coupon.title ?? shopById(coupon.shop)?.reward ?? "보유 쿠폰";
+const tagLabel = tag => tag ? "…" + String(tag).slice(-4) : "";
 const couponTerms = coupon => coupon.kind === "campaign"
   ? `${html(coupon.itemName)} 1개 · 할인 전 ${won(coupon.minPurchase)} 이상 구매 · ${won(coupon.discountAmount)} 혜택 · 1인 1회${benefitSchedule(coupon) ? ' · ' + benefitSchedule(coupon) : ''}`
   : "발급 매장에서 " + html(shopById(coupon.shop)?.reward ?? "음료 1잔") + " 교환 · 1회 사용";
@@ -283,7 +284,7 @@ function wallet(state) {
       <span class="pill ${status === "사용 가능" ? (coupon.expires <= Date.now() + state.reminder * 86400000 ? "warn" : "green") : ""}">${status === "사용 가능" ? deadline(coupon.expires) : status}</span></div>
       <p class="small muted">${couponTerms(coupon)}</p>${coupon.startsAt ? '<p class="small muted">' + dateTime.format(coupon.startsAt) + ' ~ ' + dateTime.format(coupon.expires) + '</p>' : ""}</div>
       <div class="ticket-bottom"><span>${dateLabel.format(coupon.expires)}까지</span>
-      ${status === "사용 가능" ? button("사용하기 " + icon("arrow"), "use-coupon", "text", 'data-id="' + html(coupon.id) + '"') : status === "픽업 주문에 적용" ? navButton("주문 보기", "orders", "text") : ""}</div></article>`;
+      ${status === "사용 가능" ? button("사용하기 " + icon("arrow"), "use-coupon", "text", 'data-id="' + html(coupon.id) + '"') + (coupon.kind !== "campaign" ? button("픽업에 쓰기", "reward-pickup", "text", 'data-id="' + html(coupon.id) + '"') : "") : status === "픽업 주문에 적용" ? navButton("주문 보기", "orders", "text") : ""}</div></article>`;
   }).join("");
   const books = rankStampBooks(state.profile, shops, state.favorites).filter(book => !state.walletShop || book.shop.id === state.walletShop);
   return heading("쿠폰함", "사용할 쿠폰과 완성에 가까운 스탬프를 모았어요.") +
@@ -334,10 +335,12 @@ function shopPage(state) {
   const count = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
   const total = Object.entries(cart).reduce((sum, [id, qty]) => sum + shop.menu[id][1] * qty, 0);
   const owned = usableCoupons(state.profile).filter(coupon => coupon.shop === shop.id);
+  const ownedReward = owned.find(coupon => coupon.kind !== "campaign");
   return `${navButton("‹ 주변 카페", "cafes", "text back-link")}
     <div class="shop-banner ${shop.tone}">${portrait(shop)}<div><h1>${html(shop.name)}</h1><p>${html(shop.area)} · 영업시간 ${html(shop.hours)}</p></div></div>
     <div class="callout">${icon("ticket")}<span><b>스탬프 ${shop.goal}개를 모으면 ${html(shop.reward)}</b><small>해당 매장에서 적립하고 사용할 수 있어요.</small></span></div>
     ${owned.length ? `<div class="shop-owned-coupons"><span>이 매장에서 쓸 수 있는 쿠폰 <b>${owned.length}장</b></span>${button("쿠폰 보기", "shop-wallet", "text", 'data-id="' + shop.id + '"')}</div>` : ""}
+    ${ownedReward ? `<div class="callout reward-ready">${icon("ticket")}<span><b>${html(couponTitle(ownedReward))} 쿠폰이 있어요</b><small>${html(shop.menu[ownedReward.item ?? 0]?.[0] ?? shop.reward)} 1잔을 무료로 받을 수 있어요.</small></span>${button("바로 담기", "reward-pickup", "secondary", 'data-id="' + html(ownedReward.id) + '"')}</div>` : ""}
     ${state.profile && state.features?.includes("retention-v1") ? '<div class="store-consent-prompt"><p class="small muted">이 카페의 재방문 혜택을 앱에서 받아볼까요?</p>' + button('혜택 수신 설정', 'dialog', 'text', 'data-dialog="store-consent"') + '</div>' : ''}
     ${savedMenuSection(state, shop.id)}
     <section class="section"><div class="section-title"><h2>메뉴</h2></div><div class="card menu-list">
@@ -362,6 +365,7 @@ function orders(state) {
       ${stage >= 0 ? '<ol class="order-progress" aria-label="주문 진행 상태">' + ["요청", "제조", "준비", "픽업"].map((label, index) => '<li class="' + (index <= stage ? "reached" : "") + '"' + (index === stage ? ' aria-current="step"' : "") + '>' + label + '</li>').join("") + '</ol>' : ""}
       ${order.lines.map(line => `<div class="row"><span>${html(line.name)} × ${line.qty}</span><b>${won(line.price * line.qty)}</b></div>`).join("")}
       ${order.note ? '<p class="order-note"><b>매장 요청</b> ' + html(order.note) + '</p>' : ""}
+      ${order.status === "cancelled" && order.cancelReason ? '<p class="status warn"><b>취소 사유</b> ' + html(order.cancelReason) + (order.cancelReasonNote ? ' · ' + html(order.cancelReasonNote) : '') + '</p>' : ""}
       ${order.couponId ? '<p class="applied-coupon">' + icon("ticket") + html(order.couponTitle) + (order.status === "cancelled" ? ' · 적용 취소' : order.status === "pickedUp" ? ' · 사용 완료' : ' · 적용 예정') + '</p>' : ""}${checkoutPriceLines(order)}
       <div class="controls">${order.status === "submitted" ? button("요청 취소", "confirm-cancel-order", "secondary", 'data-id="' + order.id + '"') : ""}${order.status === "pickedUp" && shop ? button("다시 담기", "repeat-order", "secondary", 'data-id="' + order.id + '"') + (state.features?.includes("saved-menus-v1") ? button("나의 메뉴 저장", "save-order", "text", 'data-id="' + order.id + '"') : "") : ""}</div></article>`;
     }).join("") + '</div>' : empty("아직 픽업 주문이 없어요.", navButton("주변 카페 보기", "cafes", "secondary")));
@@ -382,8 +386,12 @@ function account(state) {
     `<div class="grid two">
     ${profile ? `<section class="card panel"><div class="section-title"><h2>내 키링</h2><span class="pill ${profile.locked ? "warn" : "green"}">${profile.hasTag ? (profile.locked ? "분실 잠금 중" : "사용 중") : "미등록"}</span></div>
     <div class="keyring-preview" role="img" aria-label="무광 로열 블루 바탕에 흰색 Tag&amp;Go 로고가 있는 키링 디자인 시안"><span class="keyring-ring" aria-hidden="true"></span><div class="keyring-fob" aria-hidden="true">${icon("mark")}<span>Tag&amp;Go</span></div></div>
-    <p class="small muted">키링을 등록하거나 교체할 때 매장 직원에게 연결 코드를 보여주세요.</p><p class="code">${html(profile.code)}</p>
-    <div class="controls">${profile.hasTag ? button(profile.locked ? "분실 잠금 해제" : "분실 잠금", "dialog", profile.locked ? "secondary" : "danger", 'data-dialog="lock"') : ""}${button(icon("scan") + " 대신 QR 사용", "show-pass", "secondary")}</div></section>` : ""}
+    <p class="small muted">휴대폰 NFC로 키링을 대면 내 계정에 바로 등록돼요. 매장에 맡길 때는 아래 연결 코드를 보여주세요.</p><p class="code">${html(profile.code)}</p>
+    ${profile.hasTag ? '<p class="small muted">등록된 키링 <b>' + html(tagLabel(profile.tag)) + '</b> · ' + (profile.locked ? '분실 잠금 중' : '사용 중') + '</p>' : ""}
+    ${state.registering ? '<p class="status">키링을 휴대폰 뒷면에 대 주세요. 읽으면 바로 내 계정에 등록돼요.</p>' : ""}
+    <div class="controls">${profile.hasTag ? button(profile.locked ? "분실 잠금 해제" : "분실 잠금", "lock", profile.locked ? "secondary" : "danger") : (state.native ? button(icon("tag") + " 휴대폰 NFC로 키링 등록", "nfc-register") : "")}${profile.hasTag ? button(icon("tag") + " 새 키링으로 교체", "nfc-register", "secondary", profile.locked ? "" : 'disabled aria-describedby="keyring-lock-hint"') : ""}${state.registering ? button("등록 취소", "cancel-register", "text") : ""}${button(icon("scan") + " 대신 QR 사용", "show-pass", "secondary")}</div>
+    ${profile.hasTag && !profile.locked ? '<p id="keyring-lock-hint" class="small muted">키링 교체는 분실 잠금을 한 뒤에 할 수 있어요.</p>' : ""}
+    <details class="keyring-manual"${state.native ? "" : " open"}><summary>키링 ID 직접 입력</summary><form class="form" data-form="register-tag"><label>키링 ID (4~48자 영문·숫자)<input name="tag" maxlength="48" required placeholder="예: 04A2B3C4" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div class="controls"><button class="button secondary" type="submit">키링 등록</button>${button("체험용 키링 만들기", "demo-tag", "text")}</div></form></details></section>` : ""}
     <section class="card panel"><h2>쿠폰 만료 안내</h2><p class="small muted">설정한 기간 안에 만료되는 쿠폰을 홈과 알림에서 확인해요.</p>
       <label class="select-field">만료까지 남은 기간 <select id="reminder">${[1, 3, 7].map(n => `<option value="${n}" ${n === state.reminder ? "selected" : ""}>${n}일 이내</option>`).join("")}</select></label></section>
     ${profile && state.features?.includes("retention-v1") ? '<section class="card panel"><h2>카페별 혜택 수신</h2><p class="small muted">선택한 카페의 재방문 혜택을 앱 안에서 받아요. 기본은 받지 않음이며 언제든 바꿀 수 있어요.</p>' + button('수신 설정 관리', 'dialog', 'secondary', 'data-dialog="store-consent"') + '</section>' : ''}
@@ -417,6 +425,7 @@ function pos(state) {
       ${!found.selectedCoupon ? `<form class="inline-form" data-form="stamp"><label>음료 수량<input name="qty" type="number" min="1" max="20" inputmode="numeric" required value="${receipt?.qty ?? 1}"></label><button id="pos-stamp-submit" class="button" type="submit">적립 승인</button></form>` : '<p class="small active-benefit">고객이 QR에서 선택한 쿠폰을 확인해 주세요.</p>'}
       ${found.coupons.filter(coupon => !found.selectedCoupon || coupon.id === found.selectedCoupon).map(coupon => button((coupon.kind === "campaign" ? html(coupon.title) : "쿠폰 사용") + " · " + dateLabel.format(coupon.expires) + "까지", "confirm-redeem", "secondary", 'data-id="' + html(coupon.id) + '"')).join("")}` : ""}
     </section>`;
+  const waiting = (overview.orders ?? []).filter(order => order.status === "submitted");
   const nextStep = { submitted: ["preparing", "접수하기"], preparing: ["ready", "픽업 준비 완료"], ready: ["pickedUp", "결제·픽업 확인"] };
   const orderRows = (overview.orders ?? []).map(order => {
     const [next, label] = nextStep[order.status];
@@ -424,15 +433,16 @@ function pos(state) {
       <p>${order.lines.map(line => html(line.name) + ' × ' + line.qty).join(" · ")}</p>
       ${order.couponId ? '<p class="applied-coupon">' + icon("ticket") + html(order.couponTitle) + ' · −' + won(order.discountAmount) + '</p><p class="small">매장 결제 ' + won(order.total) + '</p>' : ""}
       ${order.note ? '<p class="order-note"><b>매장 요청</b> ' + html(order.note) + '</p>' : ""}
-      <div class="controls">${button(label, "order-step", "", 'data-id="' + order.id + '" data-value="' + next + '"')}${button("취소", "order-step", "secondary", 'data-id="' + order.id + '" data-value="cancelled"')}</div></div>`;
+      <div class="controls">${button(label, "order-step", "", 'data-id="' + order.id + '" data-value="' + next + '"')}${button("거절", "order-step", "secondary", 'data-id="' + order.id + '" data-value="cancelled"')}</div></div>`;
   }).join("");
   const sales = (overview.sales ?? []).map(sale => `<div class="row"><div><b>${html(sale.name)} · ${sale.qty}개</b><small>${dateTime.format(sale.time)} · ${sale.cancelled ? "취소됨" : sourceLabels[sale.source]}</small></div>
     ${sale.reversible ? button("적립 취소", "confirm-reverse", "secondary", 'data-id="' + html(sale.id) + '"') : ""}</div>`).join("");
   return brandPill("Tag&Go FOR CAFE POS") + heading(shop.name + " POS", "키링 태그로 적립하거나 픽업 주문을 바로 처리하세요.") +
     `<div class="controls pos-shortcuts">${button(icon("scan") + " 고객 조회 입력", "counter-focus", "secondary")}${button(icon("bell") + (soundEnabled ? " 주문 알림음 켜짐" : " 주문 알림음 꺼짐"), "toggle-sound", "secondary", 'aria-pressed="' + soundEnabled + '"')}</div>` +
+    `${waiting.length ? '<div class="pos-order-alert" role="alert" aria-live="assertive"><span class="pos-order-alert-icon">' + icon("bell") + '</span><span><b>새 픽업 주문 ' + waiting.length + '건</b><small>접수 대기 중이에요. 새 주문이 들어오면 알림음과 배지로 알려 드려요.</small></span>' + button("접수 대기 보기", "focus-orders", "secondary") + '</div>' : ""}` +
     `<div class="pos-metrics">${[["적립 고객", overview.customers ?? 0, "명"], ["재적립 고객", overview.returning ?? 0, "명"], ["사용 쿠폰", overview.usedCoupons ?? 0, "장"]].map(([label, count, unit]) => `<div class="card"><small>${label}</small><strong>${count}<small>${unit}</small></strong></div>`).join("")}</div>
     <div class="grid two pos-panels">${scanPanel}
-    <section class="card panel"><div class="section-title"><h2>픽업 주문</h2>${button("새로고침", "refresh", "text")}</div>
+    <section class="card panel" id="pos-orders"><div class="section-title"><h2>픽업 주문${waiting.length ? " " + waiting.length : ""}</h2>${button("새로고침", "refresh", "text")}</div>
       ${orderRows || '<p class="muted small">처리할 픽업 주문이 없어요.</p>'}</section>
     <section class="card panel"><h2>사후 적립 코드 발행</h2><p class="small muted">누락된 적립의 결제 내역을 확인한 뒤 발행하세요.</p>
       <form class="inline-form" data-form="issue"><label>적립 음료 수량<input name="qty" type="number" min="1" max="20" required value="1"></label><button class="button secondary" type="submit">코드 발행</button></form>
@@ -539,6 +549,15 @@ export function dialogContent(state) {
     }
     case "reverse": return ["적립을 취소할까요?", `<p class="muted">이 거래의 스탬프와 발행된 쿠폰이 회수돼요.</p>${button("적립 취소 승인", "reverse", "danger wide")}`];
     case "cancel-order": return ["픽업 요청을 취소할까요?", button("주문 취소", "cancel-order", "danger wide")];
+    case "reject-order": {
+      const order = (state.overview.orders ?? []).find(entry => entry.id === dialog.id);
+      return ["픽업 주문 거절", '<p><b>' + html(order?.name ?? "고객") + '</b>' + (order ? ' · ' + html(order.lines.map(line => line.name + " × " + line.qty).join(", ")) : "") + '</p><p class="small muted">고른 사유는 손님의 주문 상태 화면에 그대로 표시돼요.</p><form class="form" data-form="reject-order"><label>거절 사유<select name="reason" required><option value="">사유를 선택하세요</option>' + Object.entries(orderCancelReasons).map(([code, label]) => '<option value="' + code + '">' + html(label) + '</option>').join("") + '</select></label><label>추가 안내 (선택)<input name="reasonNote" maxlength="60" placeholder="예: 오늘 원두가 다 떨어졌어요" autocomplete="off"></label><button class="button danger" type="submit">주문 거절</button></form>'];
+    }
+    case "reward-earned": {
+      const earned = state.profile?.coupons.find(entry => entry.id === dialog.id);
+      const cafe = shopById(earned?.shop);
+      return ["무료 음료 쿠폰이 도착했어요", '<p><b>' + html(cafe?.name ?? "") + ' · ' + html(couponTitle(earned)) + '</b></p><p class="small muted">스탬프 ' + (earned?.stampGoal ?? cafe?.goal ?? 0) + '개를 채워 ' + html(cafe?.reward ?? "음료 1잔") + ' 교환권이 쿠폰함에 바로 담겼어요. ' + (earned ? dateLabel.format(earned.expires) + '까지 사용할 수 있어요.' : "") + '</p>' + button("바로 픽업에 쓰기", "reward-pickup", "wide", 'data-id="' + html(earned?.id ?? "") + '"') + navButton("쿠폰함 보기", "coupons", "secondary")];
+    }
     default: return ["", ""];
   }
 }
