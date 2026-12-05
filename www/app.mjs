@@ -1,4 +1,4 @@
-import { shops, setShopCatalog, resetShopCatalog, memberAction, posAction, newReference, demoState, seedDemoHistory, seedDemoRetention, seedDemoRoi, orderCancelReasons } from "./core.mjs";
+import { shops, setShopCatalog, resetShopCatalog, memberAction, posAction, newReference, demoState, seedDemoHistory, seedDemoRetention, seedDemoRoi, orderCancelReasons, resolveAppEntry } from "./core.mjs";
 import { shell, cafeResults, dialogContent, usableCoupons, orderLabels, icon, matchingShops, html } from "./views.mjs";
 import { seedDemoCampaigns } from "./campaigns.mjs";
 import { quoteRepeatOrder, quoteSavedMenu } from "./customer.mjs";
@@ -14,9 +14,10 @@ const root = document.querySelector("#app");
 const notices = document.querySelector("#notice");
 const dialog = document.querySelector("#sheet");
 const native = window.TagGoAndroid;
-const launch = new URLSearchParams(location.search);
 const appRole = document.querySelector('meta[name="taggo-app-role"]')?.content ?? "";
-const desktopPos = appRole === "pos" || location.pathname === "/pos" || location.pathname.startsWith("/pos/") || launch.get("pos") === "1";
+// 역할 표시와 주소로 첫 화면을 정합니다. 손님용 앱(role=customer)은 주소나 쿼리로도
+// 점주 POS를 열지 않고, 마이 탭의 점주 POS 안내도 웹 체험판(role 없음)에서만 보입니다.
+const { desktopPos, posEntry } = resolveAppEntry({ role: appRole, pathname: location.pathname, search: location.search });
 const storage = {
   read(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -35,7 +36,7 @@ storage.write("taggo-demo-v1", demo);
 const initialServer = native ? storage.read("taggo-server-v1", "") : location.origin;
 const state = {
   native, server: initialServer, memberToken: storage.read("taggo-member-v1:" + initialServer, ""),
-  page: desktopPos ? "pos" : "home", profile: initialServer ? null : memberAction(demo.state, demo.secret, "profile", {}),
+  page: desktopPos ? "pos" : "home", posEntry, profile: initialServer ? null : memberAction(demo.state, demo.secret, "profile", {}),
   catalog: initialServer ? {} : demo.state.soldOut, staff: null, overview: {}, selectedTag: "", found: null,
   posNote: "", receipt: null, issued: null, pass: null, dialog: null, recoveryKey: "",
   query: "", cafeFilter: "all", mapMode: false, couponTab: "active", historyFilter: "",
@@ -445,11 +446,6 @@ function render() {
   const serverDetailsOpen = state.page === "account" && root.querySelector("details.settings")?.open;
   const retentionDetailsOpen = state.page === "pos" && root.querySelector(".retention-details")?.open;
   root.innerHTML = shell(state);
-  if (!desktopPos) {
-    root.querySelectorAll('[data-action="navigate"][data-page="pos"]').forEach(el => el.remove());
-  } else {
-    root.querySelectorAll('nav.nav [data-action="navigate"]:not([data-page="pos"])').forEach(el => el.remove());
-  }
   if (serverDetailsOpen && state.page === "account") root.querySelector("details.settings").open = true;
   if (retentionDetailsOpen && state.page === "pos") root.querySelector(".retention-details").open = true;
   if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
@@ -494,8 +490,9 @@ async function run(task) {
 
 async function navigate(page) {
   if (desktopPos && page !== "pos") page = "pos";
+  // 손님용 앱이나 웹 손님 화면에서는 POS 페이지로 직접 전환할 수 없습니다.
   if (!desktopPos && page === "pos") {
-    notice("점주용 POS는 전용 주소(/pos)에서 접속해 주세요.");
+    notice("점주용 POS는 점주용 앱이나 /pos 주소에서 열 수 있어요.");
     return;
   }
   state.page = page;

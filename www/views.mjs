@@ -399,7 +399,7 @@ function account(state) {
       <p class="small muted">같은 서버에서 새 기기로 바꿀 때 복구 키로 적립과 쿠폰을 가져올 수 있어요.</p>
       ${button(profile.hasRecovery ? "복구 키 다시 발급" : "복구 키 발급", "dialog", "secondary", 'data-dialog="recover-key"')}</section>` : ""}
     <section class="card panel"><h2>이용 내역</h2><div class="controls">${navButton("적립 · 사용 내역", "history", "secondary")}${navButton("픽업 주문 내역", "orders", "secondary")}${profile ? button("사후 적립", "dialog", "secondary", 'data-dialog="claim"') : ""}</div></section>
-    <section class="card panel"><h2>매장 운영</h2><p class="small muted">점주와 직원은 매장 화면에서 태그 조회와 적립을 처리할 수 있어요.</p>${navButton(icon("pos") + " 점주 POS", "pos", "secondary")}</section>
+    ${state.posEntry ? '<section class="card panel"><h2>매장 운영</h2><p class="small muted">점주와 직원은 매장 화면에서 태그 조회와 적립을 처리할 수 있어요.</p><a class="button secondary" href="/pos">' + icon("pos") + ' 점주 POS</a></section>' : ""}
     <details class="card settings"><summary>테스트 서버 연결</summary>
       <p class="small muted">${server ? "연결 주소 · " + html(server) : "체험 데이터는 이 기기에 저장돼요."}</p>
       <form class="form" data-form="server"><label>서버 주소<input name="url" type="url" value="${html(server)}" placeholder="http://192.168.0.10:8787" required></label>
@@ -475,8 +475,17 @@ function pos(state) {
     }).join("")}</div>${button("POS 로그아웃", "logout", "secondary")}</section></div>${retentionPanel(state)}${campaignPanel(state)}`;
 }
 
+function posShell(state) {
+  return `<header class="site-header pos-header"><div class="topbar">
+    <span class="brand"><span class="brand-mark">${icon("mark")}</span><span class="brand-copy"><span class="brand-name">Tag&amp;Go</span><span class="brand-tag">FOR CAFE POS</span></span></span>
+    <div class="top-actions"><span class="mode">점주 전용 화면</span></div></div></header><main id="main">${pos(state)}</main>
+    <footer class="site-footer"><span class="footer-brand">${icon("mark")}Tag&amp;Go POS</span><span>카운터 전용 화면</span></footer>`;
+}
+
 export function shell(state) {
   const { page, profile, reminder, server } = state;
+  // 점주 POS로 열렸을 때는 손님용 탭·헤더 없이 POS 전용 화면만 그립니다.
+  if (page === "pos") return posShell(state);
   const views = { home, cafes, coupons: wallet, account, shop: shopPage, orders, history, pos };
   const tabs = [["home", "home", "홈"], ["cafes", "map", "주변 카페"], ["coupons", "ticket", "쿠폰함"], ["account", "user", "마이"]];
   const active = page === "shop" ? "cafes" : ["history", "orders"].includes(page) ? "account" : page;

@@ -46,6 +46,16 @@ const day = 24 * 60 * 60 * 1000;
 const couponDays = 30 * day;
 // 점주가 픽업 주문을 거절할 때 고르는 사유. 고객 주문 화면에 그대로 표시된다.
 export const orderCancelReasons = { soldOut: "품절", ingredients: "재료 소진", closing: "매장 마감", busy: "주문 폭주", other: "기타" };
+
+// 역할 표시(meta taggo-app-role)와 주소로 첫 화면을 정합니다.
+// - role=pos: 점주용 앱/빌드 → 점주 POS로 시작
+// - role=customer: 손님용 앱/빌드 → 주소나 쿼리(?pos=1)로도 점주 POS를 열지 않음
+// - role="": 역할 표시가 없는 웹 체험판 → 기존처럼 /pos, ?pos=1로 점주 화면 체험
+// 마이 탭의 점주 POS 안내는 웹 체험판에서만 노출합니다.
+export function resolveAppEntry({ role = "", pathname = "/", search = "" } = {}) {
+  const posAddress = pathname === "/pos" || pathname.startsWith("/pos/") || new URLSearchParams(search).get("pos") === "1";
+  return { desktopPos: role === "pos" || (role !== "customer" && posAddress), posEntry: role === "" };
+}
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, "0")).join("");
 export const newReference = () => token().slice(0, 24);
 const normalizeTag = value => String(value ?? "").trim().replace(/[: -]/g, "").toUpperCase();

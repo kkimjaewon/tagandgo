@@ -63,10 +63,11 @@ export function bundleAndroidPage({ role = "customer", source }) {
     .replace(/\s*<link rel="stylesheet" href="https:\/\/unpkg\.com\/[^"]*">/g, "")
     .replace(/\s*<script src="https:\/\/unpkg\.com\/[^"]*"><\/script>/g, "")
     .replace(/\s*<script>\s*if \("serviceWorker" in navigator\)[\s\S]*?<\/script>/, "")
-    .replace(styleLink[0], `${policy}\n<style>\n${css}\n</style>`)
-    .replace(qrLink[0], "<script>\n/*\n" + read("qrcode-LICENSE.txt") + "\n*/\n" + read("qrcode.js") + "\n</script>")
-    .replace(scriptLink[0], '<script type="module">\n' + scripts + "\n</script>")
-    .replace(/\.\/icon-192\.png/g, icon);
+    // Replacement functions keep "$&" / "$'" in the pasted file contents literal.
+    .replace(styleLink[0], () => `${policy}\n<style>\n${css}\n</style>`)
+    .replace(qrLink[0], () => "<script>\n/*\n" + read("qrcode-LICENSE.txt") + "\n*/\n" + read("qrcode.js") + "\n</script>")
+    .replace(scriptLink[0], () => '<script type="module">\n' + scripts + "\n</script>")
+    .replace(/\.\/icon-192\.png/g, () => icon);
 
   const roleTag = `<meta name="taggo-app-role" content="${ROLES[role]}">`;
   if (/<meta name="taggo-app-role" content="[^"]*">/.test(page)) {
